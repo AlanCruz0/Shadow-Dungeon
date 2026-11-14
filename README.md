@@ -2,9 +2,12 @@
 
 Aventura corta de mazmorras en 2D, vista desde arriba, hecha en Unity 6 (6000.3.24f1) con C#.
 
-## Nivel 1: Entrada
+## Cómo jugar
 
-Abre `Assets/Scenes/Nivel1_Entrada.unity` y presiona Play.
+Abre `Assets/Scenes/Menu.unity` y presiona Play. El botón **Jugar** lleva al último nivel en el que se quedó el jugador
+(se guarda con `PlayerPrefs` al entrar a cada nivel); la primera vez empieza en el Nivel 1.
+
+## Nivel 1: Entrada
 
 El recorrido tiene cuatro salas:
 
@@ -20,6 +23,7 @@ El recorrido tiene cuatro salas:
 | E | Interactuar (abrir puertas) |
 | Esc | Pausa |
 | R | Reintentar (al perder o en pausa) |
+| M | Volver al menú (en pausa) |
 | Enter | Continuar (al terminar el nivel) |
 
 ## Regenerar el nivel
@@ -34,7 +38,7 @@ Al regenerarlo se reemplazan la escena, los tiles y los prefabs, así que se pie
 - `Assets/Scripts/Enemigos`: la Sombra.
 - `Assets/Scripts/Objetos`: llave, puerta bloqueada, letreros y salida.
 - `Assets/Scripts/Juego`: pausa, victoria, derrota, mensajes y cámara.
-- `Assets/Scripts/Interfaz`: HUD (barra de vida y llaves).
+- `Assets/Scripts/Interfaz`: HUD (barra de vida y llaves) y menú principal.
 
 ## Créditos
 
