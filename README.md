@@ -14,7 +14,7 @@ El recorrido tiene cuatro salas:
 1. **Inicio**: letrero con los controles.
 2. **Combate**: una Sombra lenta que patrulla y persigue al jugador.
 3. **Sala de la llave**: dos Sombras que vigilan la llave y la puerta cerrada.
-4. **Salida**: la puerta que lleva a la Cripta (Nivel 2).
+4. **Salida**: la escalera que baja a la Cripta (Nivel 2).
 
 | Tecla | Acción |
 |---|---|
@@ -30,17 +30,22 @@ El recorrido tiene cuatro salas:
 
 El mapa del nivel está escrito como texto en `Assets/Editor/ConstructorNivel1.cs`.
 Después de cambiarlo, usa el menú **Shadow Dungeon > Construir Nivel 1**.
-Al regenerarlo se reemplazan la escena, los tiles y los prefabs, así que se pierden los cambios hechos a mano en ellos.
+Al regenerarlo se reemplazan la escena y los prefabs, así que se pierden los cambios hechos a mano en ellos.
+
+Muros y pisos usan los *Rule Tiles* de Dungeon Tale (cada casilla elige su sprite según sus vecinas).
+Las colisiones están en un tilemap invisible aparte (`Colisiones`), con una casilla sólida por muro.
 
 ## Estructura
 
 - `Assets/Scripts/Jugador`: movimiento, ataque y vida.
 - `Assets/Scripts/Enemigos`: la Sombra.
-- `Assets/Scripts/Objetos`: llave, puerta bloqueada, letreros y salida.
+- `Assets/Scripts/Objetos`: llave, puerta bloqueada, letreros, antorchas y salida.
 - `Assets/Scripts/Juego`: pausa, victoria, derrota, mensajes y cámara.
 - `Assets/Scripts/Interfaz`: HUD (barra de vida y llaves) y menú principal.
+- `Assets/Tileset/Dungeon Tale`: paquete de gráficos (sprites, tiles y animaciones de Aseprite).
 
 ## Créditos
 
-Recursos de [Kenney](https://kenney.nl) con licencia CC0 (dominio público):
-Tiny Dungeon, Pixel Platformer (llave, letrero y corazón), RPG Audio, Impact Sounds, Interface Sounds, Music Jingles y Kenney Fonts.
+- Gráficos: [Dungeon Tale - Fantasy RPG Sprites FX Tileset](https://assetstore.unity.com/packages/2d/environments/dungeon-tale-fantasy-rpg-sprites-fx-tileset-296458), de NullTale (Unity Asset Store, gratuito, EULA estándar de la Asset Store).
+  Esa licencia no permite publicar el paquete, así que este repositorio debe mantenerse privado; cada integrante puede agregarlo gratis a su cuenta.
+- Sonidos y fuente: [Kenney](https://kenney.nl), licencia CC0 (RPG Audio, Impact Sounds, Interface Sounds, Music Jingles y Kenney Fonts).
