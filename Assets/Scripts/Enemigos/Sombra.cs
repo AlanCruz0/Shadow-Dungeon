@@ -10,6 +10,7 @@ public class Sombra : MonoBehaviour
     public Vector2 recorrido = new Vector2(4, 0);
     public AudioClip sonidoGolpe;
     public AudioClip sonidoDesaparecer;
+    public GameObject efectoDesaparecer;
 
     Rigidbody2D cuerpo;
     SpriteRenderer sprite;
@@ -71,6 +72,8 @@ public class Sombra : MonoBehaviour
         if (vida <= 0)
         {
             ControlJuego.instancia.ReproducirSonido(sonidoDesaparecer);
+            if (efectoDesaparecer != null)
+                Destroy(Instantiate(efectoDesaparecer, transform.position, Quaternion.identity), 0.5f);
             Destroy(gameObject);
             return;
         }
@@ -78,7 +81,7 @@ public class Sombra : MonoBehaviour
         ControlJuego.instancia.ReproducirSonido(sonidoGolpe);
         cuerpo.linearVelocity = direccionGolpe * 6f;
         tiempoEmpuje = 0.2f;
-        sprite.color = Color.white;
+        sprite.color = new Color(1f, 0.35f, 0.35f);
         Invoke(nameof(RestaurarColor), 0.1f);
     }
 

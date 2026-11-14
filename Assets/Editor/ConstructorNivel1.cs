@@ -6,49 +6,58 @@ using UnityEngine.Rendering.Universal;
 using UnityEngine.Tilemaps;
 using UnityEngine.UI;
 
-// Genera la escena del Nivel 1 a partir del mapa de texto.
-// Ojo: volver a construir reemplaza la escena, los tiles y los prefabs.
+// Genera la escena del Nivel 1 a partir del mapa de texto, con los recursos del paquete Dungeon Tale.
+// Ojo: volver a construir reemplaza la escena y los prefabs.
 public static class ConstructorNivel1
 {
     const string RutaEscena = "Assets/Scenes/Nivel1_Entrada.unity";
+    const string RutaPaquete = "Assets/Tileset/Dungeon Tale/Assets/";
 
-    // #  muro          E  estandarte     W  ventana       .  piso
-    // b  barril        l  lápida         J  jugador       L  llave
-    // S  sombra que patrulla en horizontal   V  sombra que patrulla en vertical
-    // D  puerta con llave   X  salida (ocupa dos casillas)   1-3  letreros
+    // Orden de dibujo: los objetos se ordenan entre sí según su altura (vista 3/4)
+    const int OrdenPiso = 0;
+    const int OrdenAlfombra = 1;
+    const int OrdenDetalles = 2;
+    const int OrdenMuros = 3;
+    const int OrdenObjetos = 4;
+    const int OrdenEfectos = 5;
+
+    // #  muro        E  muro con estandarte   T  muro con antorcha   .  piso
+    // b  vasija      l  lápida                h  huesos              A  alfombra (sube desde aquí)
+    // J  jugador     L  llave                 D  puerta con llave    X  escalera de salida
+    // S  sombra que patrulla en horizontal    V  sombra que patrulla en vertical    1-3  letreros
     static readonly string[] mapa =
     {
         "          ################",
-        "          ###E###X.###E###",
+        "          ##T##E###E##T###",
         "          #b............b#",
+        "          #......X.......#",
         "          #..............#",
         "          #..............#",
         "          #..............#",
         "          #..............#",
-        "          #..............#",
-        "          #b............b#",
+        "          #b.....A......b#",
         "       ##########.###########",
-        "       ##W##E####D#####E##W##",
+        "       ####E###T#D##T###E####",
         "       #....................#",
         "       #.l.V..............L.#",
-        "       #....................#",
+        "       #..............h.....#",
         "       #......l.............#",
         "       #..........S.........#",
-        "       #....................#",
-        "       #....................#",
+        "       #.................h..#",
+        "       #.....h..............#",
         "       #..l..............l..#",
         "       #........3...........#",
         "       #b..................b#",
         "       ##########..##########",
-        "             ##E#..##W###E###",
+        "             ##E#..##T###E###",
         "             #.............b#",
         " ##########  #..............#",
-        " ##E####E##  #.....S........#",
+        " ##T####T##  #.....S........#",
         " #b......b#  #..............#",
-        " #........####..............#",
+        " #........####..........h...#",
         " #........####.2............#",
         " #...1......................#",
-        " #...J......................#",
+        " #...J...............h......#",
         " #........####............bb#",
         " #b.......#  ################",
         " ##########",
@@ -61,10 +70,12 @@ public static class ConstructorNivel1
         "Busca la llave y presiona E frente a la puerta para abrirla.",
     };
 
+    static readonly string[] vasijas = { "Prop_Vase_A", "Prop_Vase_B", "Prop_Vase_C", "Prop_Vase_D", "Prop_Vase_E" };
+    static readonly string[] lapidas = { "Env_Grave", "Env_GraveA", "Env_GraveB", "Env_GraveC", "Env_GraveD" };
+    static readonly string[] huesos = { "Prop_Skull", "Prop_Bone" };
+
     static Material materialSprites;
     static Font fuente;
-    static Tile piso, pisoDetalle, pisoPiedras, pisoSombra;
-    static Tile muro, muroTecho, muroVentana, estandarte, barril, lapida;
 
     [MenuItem("Shadow Dungeon/Construir Nivel 1")]
     public static void Construir()
@@ -75,26 +86,37 @@ public static class ConstructorNivel1
         Directory.CreateDirectory("Assets/Prefabs");
         AssetDatabase.Refresh();
 
-        materialSprites = AssetDatabase.LoadAssetAtPath<Material>("Packages/com.unity.render-pipelines.universal/Runtime/Materials/Sprite-Lit-Default.mat");
-        fuente = AssetDatabase.LoadAssetAtPath<Font>("Assets/Fuentes/KenneyMiniSquare.ttf");
-        CrearTiles();
-
+        // Los recursos se cargan después de crear la escena: al crearla, Unity descarga lo que estaba en memoria
         var escena = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
+        materialSprites = AssetDatabase.LoadAssetAtPath<Material>("Packages/com.unity.render-pipelines.universal/Runtime/Materials/Sprite-Lit-Default.mat");
+        fuente = AssetDatabase.LoadAssetAtPath<Font>("Assets/Fuentes/KenneyMiniSquare.ttf");
+        TileBase piso = AssetDatabase.LoadAssetAtPath<TileBase>(RutaPaquete + "Tiles/Floor Dirt.asset");
+        TileBase muro = AssetDatabase.LoadAssetAtPath<TileBase>(RutaPaquete + "Tiles/Wall.asset");
+        Tile colision = CrearTileColision();
+
+        GameObject prefabPolvo = CrearPrefabPolvo();
         GameObject prefabJugador = CrearPrefabJugador();
-        GameObject prefabSombra = CrearPrefabSombra();
+        GameObject prefabSombra = CrearPrefabSombra(prefabPolvo);
         GameObject prefabLlave = CrearPrefabLlave();
         GameObject prefabPuerta = CrearPrefabPuerta();
         GameObject prefabLetrero = CrearPrefabLetrero();
         GameObject prefabSalida = CrearPrefabSalida();
+        GameObject prefabAntorcha = CrearPrefabAntorcha();
 
         Grid grid = new GameObject("Grid").AddComponent<Grid>();
-        Tilemap tilemapPiso = CrearTilemap(grid, "Piso", 0);
-        Tilemap tilemapMuros = CrearTilemap(grid, "Muros", 1);
-        tilemapMuros.gameObject.AddComponent<TilemapCollider2D>();
+        Tilemap tilemapPiso = CrearTilemap(grid, "Piso", OrdenPiso);
+        Tilemap tilemapMuros = CrearTilemap(grid, "Muros", OrdenMuros);
+
+        // Las colisiones van en un tilemap invisible para que cada muro ocupe exactamente una casilla
+        GameObject objColisiones = new GameObject("Colisiones");
+        objColisiones.transform.SetParent(grid.transform);
+        Tilemap tilemapColisiones = objColisiones.AddComponent<Tilemap>();
+        objColisiones.AddComponent<TilemapCollider2D>();
 
         Transform enemigos = new GameObject("Enemigos").transform;
         Transform objetos = new GameObject("Objetos").transform;
+        Transform decoracion = new GameObject("Decoracion").transform;
         GameObject jugador = null;
         Random.InitState(7);
 
@@ -108,28 +130,35 @@ public static class ConstructorNivel1
 
                 Vector3Int celda = new Vector3Int(col, alto - 1 - fila, 0);
                 Vector3 centro = celda + new Vector3(0.5f, 0.5f, 0);
+                // Los personajes y objetos tienen el pivote en los pies: se apoyan en la parte baja de la casilla
+                Vector3 pie = centro + new Vector3(0, -0.45f, 0);
 
                 if (EsMuro(letra))
                 {
-                    tilemapMuros.SetTile(celda, ElegirMuro(letra, fila, col));
+                    tilemapMuros.SetTile(celda, muro);
+                    tilemapColisiones.SetTile(celda, colision);
+                    if (letra == 'E') ColocarDecoracion("Estandarte", "Prop_Env_C_D", centro + new Vector3(0, -0.6f, 0), false, decoracion, OrdenObjetos);
+                    if (letra == 'T') Colocar(prefabAntorcha, centro + new Vector3(0, -0.5f, 0), decoracion);
                     continue;
                 }
 
-                tilemapPiso.SetTile(celda, ElegirPiso(fila, col));
+                tilemapPiso.SetTile(celda, piso);
 
                 switch (letra)
                 {
-                    case 'b': tilemapMuros.SetTile(celda, barril); break;
-                    case 'l': tilemapMuros.SetTile(celda, lapida); break;
-                    case 'J': jugador = Colocar(prefabJugador, centro, null); break;
-                    case 'S': ColocarSombra(prefabSombra, centro, new Vector2(4, 0), enemigos); break;
-                    case 'V': ColocarSombra(prefabSombra, centro, new Vector2(0, -4), enemigos); break;
+                    case 'b': ColocarDecoracion("Vasija", Elegir(vasijas), pie, true, decoracion, OrdenObjetos); break;
+                    case 'l': ColocarDecoracion("Lapida", Elegir(lapidas), pie, true, decoracion, OrdenObjetos); break;
+                    case 'h': ColocarDecoracion("Huesos", Elegir(huesos), centro, false, decoracion, OrdenDetalles); break;
+                    case 'A': ColocarAlfombra(centro, decoracion); break;
+                    case 'J': jugador = Colocar(prefabJugador, pie, null); break;
+                    case 'S': ColocarSombra(prefabSombra, pie, new Vector2(4, 0), enemigos); break;
+                    case 'V': ColocarSombra(prefabSombra, pie, new Vector2(0, -4), enemigos); break;
                     case 'L': Colocar(prefabLlave, centro, objetos); break;
-                    case 'D': Colocar(prefabPuerta, centro, objetos); break;
-                    case 'X': Colocar(prefabSalida, centro + new Vector3(0.5f, 0, 0), objetos); break;
+                    case 'D': Colocar(prefabPuerta, centro + new Vector3(0, -0.5f, 0), objetos); break;
+                    case 'X': Colocar(prefabSalida, centro, objetos); break;
                     case '1':
                     case '2':
-                    case '3': ColocarLetrero(prefabLetrero, centro, textosLetreros[letra - '1'], objetos); break;
+                    case '3': ColocarLetrero(prefabLetrero, pie, textosLetreros[letra - '1'], objetos); break;
                 }
             }
         }
@@ -158,56 +187,19 @@ public static class ConstructorNivel1
 
     static bool EsMuro(char letra)
     {
-        return letra == '#' || letra == 'E' || letra == 'W';
+        return letra == '#' || letra == 'E' || letra == 'T';
     }
 
-    static char LetraEn(int fila, int col)
+    static string Elegir(string[] opciones)
     {
-        if (fila < 0 || fila >= mapa.Length || col < 0 || col >= mapa[fila].Length) return ' ';
-        return mapa[fila][col];
+        return opciones[Random.Range(0, opciones.Length)];
     }
 
-    static Tile ElegirMuro(char letra, int fila, int col)
-    {
-        if (letra == 'E') return estandarte;
-        if (letra == 'W') return muroVentana;
-
-        // Un muro con piso debajo se ve de frente; si no, se ve desde arriba
-        char abajo = LetraEn(fila + 1, col);
-        if (abajo == ' ' || EsMuro(abajo)) return muroTecho;
-        return muro;
-    }
-
-    static Tile ElegirPiso(int fila, int col)
-    {
-        if (EsMuro(LetraEn(fila - 1, col))) return pisoSombra;
-
-        float azar = Random.value;
-        if (azar < 0.06f) return pisoPiedras;
-        if (azar < 0.25f) return pisoDetalle;
-        return piso;
-    }
-
-    static void CrearTiles()
-    {
-        piso = CrearTile("piso", false);
-        pisoDetalle = CrearTile("piso_detalle", false);
-        pisoPiedras = CrearTile("piso_piedras", false);
-        pisoSombra = CrearTile("piso_sombra", false);
-        muro = CrearTile("muro", true);
-        muroTecho = CrearTile("muro_techo", true);
-        muroVentana = CrearTile("muro_ventana", true);
-        estandarte = CrearTile("estandarte", true);
-        barril = CrearTile("barril", true);
-        lapida = CrearTile("lapida", true);
-    }
-
-    static Tile CrearTile(string nombre, bool solido)
+    static Tile CrearTileColision()
     {
         Tile tile = ScriptableObject.CreateInstance<Tile>();
-        tile.sprite = CargarSprite(nombre);
-        tile.colliderType = solido ? Tile.ColliderType.Grid : Tile.ColliderType.None;
-        AssetDatabase.CreateAsset(tile, "Assets/Tiles/" + nombre + ".asset");
+        tile.colliderType = Tile.ColliderType.Grid;
+        AssetDatabase.CreateAsset(tile, "Assets/Tiles/colision.asset");
         return tile;
     }
 
@@ -222,23 +214,45 @@ public static class ConstructorNivel1
         return tilemap;
     }
 
+    static void ColocarDecoracion(string nombre, string sprite, Vector3 posicion, bool solido, Transform padre, int orden)
+    {
+        GameObject obj = CrearSprite(nombre, SpriteDelAtlas(sprite), orden);
+        obj.transform.position = posicion;
+        obj.transform.SetParent(padre);
+        if (!solido) return;
+
+        BoxCollider2D colision = obj.AddComponent<BoxCollider2D>();
+        colision.size = new Vector2(0.8f, 0.4f);
+        colision.offset = new Vector2(0, 0.2f);
+    }
+
+    static void ColocarAlfombra(Vector3 centro, Transform padre)
+    {
+        Sprite sprite = SpriteDelAtlas("Env_Carpet_Large");
+        // La alfombra empieza en el pasillo de abajo y sube hasta el muro del fondo
+        Vector3 inicio = centro + new Vector3(0, -1f, 0);
+        ColocarDecoracion("Alfombra", sprite.name, inicio + new Vector3(0, sprite.bounds.extents.y, 0), false, padre, OrdenAlfombra);
+    }
+
     // ---------- Prefabs ----------
 
     static GameObject CrearPrefabJugador()
     {
-        GameObject jugador = CrearSprite("Jugador", "jugador", 5);
+        GameObject jugador = CrearSprite("Jugador", SpriteDelAtlas("Hero"), OrdenObjetos);
         jugador.tag = "Player";
+        jugador.AddComponent<Animator>().runtimeAnimatorController = ControladorDe("Hero");
         AgregarCuerpo(jugador);
         CircleCollider2D colision = jugador.AddComponent<CircleCollider2D>();
         colision.radius = 0.3f;
-        colision.offset = new Vector2(0, -0.2f);
+        colision.offset = new Vector2(0, 0.3f);
 
-        GameObject espada = CrearSprite("Espada", "espada", 6);
+        GameObject espada = CrearSprite("Espada", SpriteDelAtlas("Item_Sword"), OrdenEfectos);
         espada.GetComponent<SpriteRenderer>().enabled = false;
         espada.transform.SetParent(jugador.transform);
 
-        Light2D luz = CrearLuz("Luz", 6, 0.8f, new Color(1f, 0.85f, 0.65f));
+        Light2D luz = CrearLuz("Luz", 5, 0.75f, new Color(1f, 0.85f, 0.65f));
         luz.transform.SetParent(jugador.transform);
+        luz.transform.localPosition = new Vector3(0, 0.5f, 0);
 
         Jugador scriptJugador = jugador.AddComponent<Jugador>();
         scriptJugador.espada = espada.GetComponent<SpriteRenderer>();
@@ -250,23 +264,45 @@ public static class ConstructorNivel1
         return GuardarPrefab(jugador);
     }
 
-    static GameObject CrearPrefabSombra()
+    static GameObject CrearPrefabSombra(GameObject prefabPolvo)
     {
-        GameObject sombra = CrearSprite("Sombra", "sombra", 4);
-        sombra.GetComponent<SpriteRenderer>().color = new Color(0.6f, 0.45f, 0.85f);
+        GameObject sombra = CrearSprite("Sombra", SpriteDelAtlas("Char_Trader"), OrdenObjetos);
         AgregarCuerpo(sombra);
-        sombra.AddComponent<CircleCollider2D>().radius = 0.35f;
+        CircleCollider2D colision = sombra.AddComponent<CircleCollider2D>();
+        colision.radius = 0.35f;
+        colision.offset = new Vector2(0, 0.4f);
 
         Sombra scriptSombra = sombra.AddComponent<Sombra>();
         scriptSombra.sonidoGolpe = CargarAudio("golpe");
         scriptSombra.sonidoDesaparecer = CargarAudio("sombra_desaparece");
+        scriptSombra.efectoDesaparecer = prefabPolvo;
 
         return GuardarPrefab(sombra);
     }
 
+    static GameObject CrearPrefabPolvo()
+    {
+        GameObject polvo = CrearSprite("EfectoPolvo", PrimerSpriteDe("Fx"), OrdenEfectos);
+        polvo.AddComponent<Animator>().runtimeAnimatorController = ControladorDe("Fx");
+        return GuardarPrefab(polvo);
+    }
+
+    static GameObject CrearPrefabAntorcha()
+    {
+        GameObject antorcha = CrearSprite("Antorcha", PrimerSpriteDe("Torch"), OrdenObjetos);
+        antorcha.AddComponent<Animator>().runtimeAnimatorController = ControladorDe("Torch");
+        antorcha.AddComponent<Antorcha>();
+
+        Light2D luz = CrearLuz("Luz", 3.5f, 0.9f, new Color(1f, 0.6f, 0.3f));
+        luz.transform.SetParent(antorcha.transform);
+        luz.transform.localPosition = new Vector3(0, 0.7f, 0);
+
+        return GuardarPrefab(antorcha);
+    }
+
     static GameObject CrearPrefabLlave()
     {
-        GameObject llave = CrearSprite("Llave", "llave", 3);
+        GameObject llave = CrearSprite("Llave", SpriteDelAtlas("Env_Key"), OrdenObjetos);
         CircleCollider2D zona = llave.AddComponent<CircleCollider2D>();
         zona.isTrigger = true;
         zona.radius = 0.4f;
@@ -280,15 +316,17 @@ public static class ConstructorNivel1
 
     static GameObject CrearPrefabPuerta()
     {
-        GameObject puerta = CrearSprite("PuertaBloqueada", "puerta_cerrada", 2);
+        GameObject puerta = CrearSprite("PuertaBloqueada", SpriteDelAtlas("Env_Door_H"), OrdenObjetos);
         BoxCollider2D bloqueo = puerta.AddComponent<BoxCollider2D>();
+        bloqueo.size = new Vector2(1, 1);
+        bloqueo.offset = new Vector2(0, 0.5f);
         BoxCollider2D zona = puerta.AddComponent<BoxCollider2D>();
         zona.isTrigger = true;
-        zona.size = new Vector2(1.4f, 2.6f);
-        zona.offset = new Vector2(0, -0.8f);
+        zona.size = new Vector2(1.4f, 1.6f);
+        zona.offset = new Vector2(0, -0.6f);
 
+        // Sin sprite de puerta abierta: al abrirse, la puerta desaparece y queda el paso libre
         PuertaBloqueada scriptPuerta = puerta.AddComponent<PuertaBloqueada>();
-        scriptPuerta.spriteAbierta = CargarSprite("puerta_abierta");
         scriptPuerta.bloqueo = bloqueo;
         scriptPuerta.sonidoAbrir = CargarAudio("puerta_abrir");
         scriptPuerta.sonidoCerrada = CargarAudio("puerta_cerrada");
@@ -298,13 +336,14 @@ public static class ConstructorNivel1
 
     static GameObject CrearPrefabLetrero()
     {
-        GameObject letrero = CrearSprite("Letrero", "letrero", 3);
+        GameObject letrero = CrearSprite("Letrero", SpriteDelAtlas("Env_Sign"), OrdenObjetos);
         BoxCollider2D solido = letrero.AddComponent<BoxCollider2D>();
-        solido.size = new Vector2(0.8f, 0.5f);
-        solido.offset = new Vector2(0, -0.2f);
+        solido.size = new Vector2(0.8f, 0.4f);
+        solido.offset = new Vector2(0, 0.2f);
         CircleCollider2D zona = letrero.AddComponent<CircleCollider2D>();
         zona.isTrigger = true;
         zona.radius = 1.5f;
+        zona.offset = new Vector2(0, 0.4f);
         letrero.AddComponent<Letrero>();
 
         return GuardarPrefab(letrero);
@@ -312,19 +351,22 @@ public static class ConstructorNivel1
 
     static GameObject CrearPrefabSalida()
     {
-        GameObject salida = CrearSprite("Salida", "salida", 2);
-        salida.AddComponent<BoxCollider2D>().isTrigger = true;
+        GameObject salida = CrearSprite("Salida", SpriteDelAtlas("Env_Ladder_Down"), OrdenDetalles);
+        BoxCollider2D zona = salida.AddComponent<BoxCollider2D>();
+        zona.isTrigger = true;
+        zona.size = new Vector2(0.8f, 0.8f);
         salida.AddComponent<SalidaNivel>();
 
         return GuardarPrefab(salida);
     }
 
-    static GameObject CrearSprite(string nombre, string sprite, int orden)
+    static GameObject CrearSprite(string nombre, Sprite sprite, int orden)
     {
         GameObject obj = new GameObject(nombre);
         SpriteRenderer render = obj.AddComponent<SpriteRenderer>();
-        render.sprite = CargarSprite(sprite);
+        render.sprite = sprite;
         render.sortingOrder = orden;
+        if (orden == OrdenObjetos) render.spriteSortPoint = SpriteSortPoint.Pivot;
         if (materialSprites != null) render.sharedMaterial = materialSprites;
         return obj;
     }
@@ -419,13 +461,13 @@ public static class ConstructorNivel1
         Transform canvas = canvasObj.transform;
 
         Vector2 arribaIzquierda = new Vector2(0, 1);
-        CrearImagen("IconoVida", canvas, arribaIzquierda, new Vector2(10, -10), new Vector2(18, 18), Color.white, CargarSprite("corazon"));
+        CrearImagen("IconoVida", canvas, arribaIzquierda, new Vector2(10, -10), new Vector2(18, 18), Color.white, SpriteDelAtlas("Item_Heart"));
         Image fondoBarra = CrearImagen("BarraVida", canvas, arribaIzquierda, new Vector2(34, -13), new Vector2(100, 12), new Color(0.1f, 0.08f, 0.12f, 0.9f), null);
         Image relleno = CrearImagen("Relleno", fondoBarra.transform, Vector2.zero, Vector2.zero, Vector2.zero, new Color(0.85f, 0.2f, 0.25f), null);
         relleno.rectTransform.pivot = new Vector2(0, 0.5f);
         Estirar(relleno.rectTransform, 2);
 
-        CrearImagen("IconoLlave", canvas, arribaIzquierda, new Vector2(10, -32), new Vector2(18, 18), Color.white, CargarSprite("llave"));
+        CrearImagen("IconoLlave", canvas, arribaIzquierda, new Vector2(10, -32), new Vector2(18, 18), Color.white, SpriteDelAtlas("Env_Key"));
         Text textoLlaves = CrearTexto("TextoLlaves", canvas, "x 0", 16, TextAnchor.MiddleLeft);
         Ubicar(textoLlaves.rectTransform, arribaIzquierda, new Vector2(34, -31), new Vector2(60, 20));
 
@@ -509,9 +551,28 @@ public static class ConstructorNivel1
 
     // ---------- Recursos ----------
 
-    static Sprite CargarSprite(string nombre)
+    static Sprite SpriteDelAtlas(string nombre)
     {
-        return AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprites/" + nombre + ".png");
+        foreach (Object recurso in AssetDatabase.LoadAllAssetsAtPath(RutaPaquete + "Sprites/Atlas.png"))
+            if (recurso is Sprite sprite && sprite.name == nombre) return sprite;
+
+        Debug.LogError("No se encontró el sprite " + nombre + " en el atlas de Dungeon Tale");
+        return null;
+    }
+
+    // Los archivos .ase (Aseprite) traen sus propios sprites y animaciones
+    static Sprite PrimerSpriteDe(string archivoAse)
+    {
+        foreach (Object recurso in AssetDatabase.LoadAllAssetsAtPath(RutaPaquete + "Animations/" + archivoAse + ".ase"))
+            if (recurso is Sprite sprite) return sprite;
+        return null;
+    }
+
+    static RuntimeAnimatorController ControladorDe(string archivoAse)
+    {
+        foreach (Object recurso in AssetDatabase.LoadAllAssetsAtPath(RutaPaquete + "Animations/" + archivoAse + ".ase"))
+            if (recurso is RuntimeAnimatorController controlador) return controlador;
+        return null;
     }
 
     static AudioClip CargarAudio(string nombre)

@@ -8,12 +8,14 @@ public class Jugador : MonoBehaviour
     public float alcanceAtaque = 0.8f;
     public float radioAtaque = 0.55f;
     public float tiempoEntreAtaques = 0.35f;
+    public float alturaCuerpo = 0.45f;
     public SpriteRenderer espada;
     public AudioClip sonidoEspada;
     public int llaves = 0;
 
     Rigidbody2D cuerpo;
     SpriteRenderer sprite;
+    Animator animador;
     Vector2 entrada;
     Vector2 direccion = Vector2.down;
     float siguienteAtaque;
@@ -23,6 +25,7 @@ public class Jugador : MonoBehaviour
     {
         cuerpo = GetComponent<Rigidbody2D>();
         sprite = GetComponent<SpriteRenderer>();
+        animador = GetComponent<Animator>();
         espada.enabled = false;
     }
 
@@ -42,6 +45,7 @@ public class Jugador : MonoBehaviour
 
         if (entrada != Vector2.zero) direccion = entrada;
         if (entrada.x != 0) sprite.flipX = entrada.x < 0;
+        animador.Play(entrada != Vector2.zero ? "Move" : "Idle");
 
         if (teclado.spaceKey.wasPressedThisFrame && Time.time >= siguienteAtaque) Atacar();
     }
@@ -61,9 +65,12 @@ public class Jugador : MonoBehaviour
         siguienteAtaque = Time.time + tiempoEntreAtaques;
         ControlJuego.instancia.ReproducirSonido(sonidoEspada);
 
-        Vector2 puntoAtaque = (Vector2)transform.position + direccion * alcanceAtaque;
+        // La posición del jugador está en sus pies; el ataque sale desde el centro del cuerpo
+        Vector2 centro = (Vector2)transform.position + Vector2.up * alturaCuerpo;
+        Vector2 puntoAtaque = centro + direccion * alcanceAtaque;
         espada.transform.position = puntoAtaque;
-        espada.transform.rotation = Quaternion.Euler(0, 0, Vector2.SignedAngle(Vector2.up, direccion));
+        // El sprite de la espada apunta en diagonal (arriba a la derecha), por eso se suman 45 grados
+        espada.transform.rotation = Quaternion.Euler(0, 0, Vector2.SignedAngle(Vector2.up, direccion) + 45);
         espada.enabled = true;
         Invoke(nameof(GuardarEspada), 0.15f);
 
