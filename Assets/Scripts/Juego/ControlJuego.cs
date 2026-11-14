@@ -6,6 +6,7 @@ using UnityEngine.UI;
 public class ControlJuego : MonoBehaviour
 {
     public static ControlJuego instancia;
+    public const string ClaveUltimoNivel = "UltimoNivel";
 
     public GameObject panelPausa;
     public GameObject panelDerrota;
@@ -15,6 +16,7 @@ public class ControlJuego : MonoBehaviour
     public AudioClip sonidoVictoria;
     public AudioClip sonidoDerrota;
     public string siguienteEscena = "Nivel2_Cripta";
+    public string escenaMenu = "Menu";
 
     AudioSource fuenteAudio;
     bool terminado;
@@ -29,6 +31,7 @@ public class ControlJuego : MonoBehaviour
         panelDerrota.SetActive(false);
         panelVictoria.SetActive(false);
         OcultarMensaje();
+        GuardarNivel(SceneManager.GetActiveScene().name);
     }
 
     void Update()
@@ -45,6 +48,7 @@ public class ControlJuego : MonoBehaviour
 
         if (teclado.escapeKey.wasPressedThisFrame) Pausar(!panelPausa.activeSelf);
         if (panelPausa.activeSelf && teclado.rKey.wasPressedThisFrame) Reiniciar();
+        if (panelPausa.activeSelf && teclado.mKey.wasPressedThisFrame) IrAlMenu();
     }
 
     public void Pausar(bool pausar)
@@ -69,11 +73,25 @@ public class ControlJuego : MonoBehaviour
         panelVictoria.SetActive(true);
         ReproducirSonido(sonidoVictoria);
         Time.timeScale = 0;
+
+        if (Application.CanStreamedLevelBeLoaded(siguienteEscena)) GuardarNivel(siguienteEscena);
     }
 
     public void Reiniciar()
     {
         SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+    }
+
+    public void IrAlMenu()
+    {
+        Time.timeScale = 1;
+        SceneManager.LoadScene(escenaMenu);
+    }
+
+    void GuardarNivel(string nombreEscena)
+    {
+        PlayerPrefs.SetString(ClaveUltimoNivel, nombreEscena);
+        PlayerPrefs.Save();
     }
 
     void Continuar()

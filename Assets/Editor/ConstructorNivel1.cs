@@ -76,7 +76,7 @@ public static class ConstructorNivel1
         AssetDatabase.Refresh();
 
         materialSprites = AssetDatabase.LoadAssetAtPath<Material>("Packages/com.unity.render-pipelines.universal/Runtime/Materials/Sprite-Lit-Default.mat");
-        fuente = AssetDatabase.LoadAssetAtPath<Font>("Assets/Fuentes/KenneyPixel.ttf");
+        fuente = AssetDatabase.LoadAssetAtPath<Font>("Assets/Fuentes/KenneyMiniSquare.ttf");
         CrearTiles();
 
         var escena = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
@@ -139,9 +139,19 @@ public static class ConstructorNivel1
         CrearInterfaz(jugador);
 
         EditorSceneManager.SaveScene(escena, RutaEscena);
-        EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(RutaEscena, true) };
+        AgregarEscenaAlBuild();
         AssetDatabase.SaveAssets();
         Debug.Log("Nivel 1 construido en " + RutaEscena);
+    }
+
+    static void AgregarEscenaAlBuild()
+    {
+        EditorBuildSettingsScene[] escenas = EditorBuildSettings.scenes;
+        foreach (EditorBuildSettingsScene escena in escenas)
+            if (escena.path == RutaEscena) return;
+
+        ArrayUtility.Add(ref escenas, new EditorBuildSettingsScene(RutaEscena, true));
+        EditorBuildSettings.scenes = escenas;
     }
 
     // ---------- Mapa ----------
@@ -423,7 +433,7 @@ public static class ConstructorNivel1
         Text textoMensaje = CrearTexto("TextoMensaje", cajaMensaje.transform, "", 16, TextAnchor.MiddleCenter);
         Estirar(textoMensaje.rectTransform, 6);
 
-        GameObject panelPausa = CrearPanel("PanelPausa", canvas, "<size=40><color=#E8B34F>PAUSA</color></size>\n\nEsc para continuar\nR para reiniciar");
+        GameObject panelPausa = CrearPanel("PanelPausa", canvas, "<size=40><color=#E8B34F>PAUSA</color></size>\n\nEsc para continuar\nR para reiniciar\nM para volver al menú");
         GameObject panelDerrota = CrearPanel("PanelDerrota", canvas, "<size=40><color=#D94A4A>HAS CAÍDO</color></size>\n\nPresiona R para intentarlo de nuevo");
         GameObject panelVictoria = CrearPanel("PanelVictoria", canvas, "<size=40><color=#E8B34F>¡ENTRADA SUPERADA!</color></size>\n\nLa Cripta te espera...\nPresiona Enter para continuar");
 

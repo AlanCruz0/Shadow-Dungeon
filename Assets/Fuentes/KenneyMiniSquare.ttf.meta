@@ -1,5 +1,5 @@
 fileFormatVersion: 2
-guid: 8d56b855bb8b0a346b9e1432688f96e5
+guid: 91ba508a1a89f8542a9ed54915f9b8fa
 TrueTypeFontImporter:
   externalObjects: {}
   serializedVersion: 4
@@ -9,7 +9,7 @@ TrueTypeFontImporter:
   characterPadding: 1
   includeFontData: 1
   fontNames:
-  - Kenney Pixel
+  - Kenney Mini Square
   fallbackFontReferences: []
   customCharacters: 
   fontRenderingMode: 0
