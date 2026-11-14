@@ -100,6 +100,7 @@ public class ControlJuego : MonoBehaviour
 
     public void OcultarMensaje()
     {
-        cajaMensaje.SetActive(false);
+        // Los letreros y la puerta llaman a esto también mientras se descarga la escena
+        if (cajaMensaje != null) cajaMensaje.SetActive(false);
     }
 }
