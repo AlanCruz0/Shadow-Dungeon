@@ -1,0 +1,5 @@
+I · LA ENTRADA: 5 salas, 952 casillas transitables, 4 enemigos. Conectividad y puertas correctas.
+II · LA CRIPTA: 6 salas, 1204 casillas transitables, 5 enemigos. Conectividad y puertas correctas.
+III · EL SANTUARIO: 5 salas, 1220 casillas transitables, 3 enemigos. Conectividad y puertas correctas.
+TOTAL: 3 cristales; 7 Sombras; 5 Acechadores; 12 losas de púas.
+Las validaciones de combate, acertijos, derrota y victoria se ejecutan con --campaign-self-test.

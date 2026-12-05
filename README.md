@@ -1,51 +1,78 @@
-# Shadow Dungeon
+# Shadow Dungeon · El último juramento
 
-Aventura corta de mazmorras en 2D, vista desde arriba, hecha en Unity 6 (6000.3.24f1) con C#.
+Campaña de aventura 2D para Windows, hecha con Unity 6 y C#. Rama **SPRINT-DANIEL**, publicada en el fork de **DanSoryu** a partir de nivel-1-entrada, del proyecto de AlanCruz0.
 
-## Cómo jugar
+Meraz, aprendiz de guardián, queda atrapado tras romperse un sello antiguo. Para regresar debe atravesar la Entrada, recuperar dos cristales en la Cripta y encontrar el último en el Santuario, donde lo espera el Custodio.
 
-Abre `Assets/Scenes/Menu.unity` y presiona Play. El botón **Jugar** lleva al último nivel en el que se quedó el jugador
-(se guarda con `PlayerPrefs` al entrar a cada nivel); la primera vez empieza en el Nivel 1.
+## Jugar
 
-## Nivel 1: Entrada
+Abrir **Assets/SprintDaniel/Scenes/SD_Menu.unity** y presionar Play.
 
-El recorrido tiene cuatro salas:
+Para ejecutar sin Unity, abrir **ShadowDungeon.exe** dentro de la carpeta Windows exportada. Hay que conservar junto al ejecutable las carpetas ShadowDungeon_Data y MonoBleedingEdge y las bibliotecas incluidas en la distribución.
 
-1. **Inicio**: letrero con los controles.
-2. **Combate**: una Sombra lenta que patrulla y persigue al jugador.
-3. **Sala de la llave**: dos Sombras que vigilan la llave y la puerta cerrada.
-4. **Salida**: la escalera que baja a la Cripta (Nivel 2).
+Editor configurado: **Unity 6000.3.15f1**. URP 17.3.0 e Input System 1.20.0.
 
-| Tecla | Acción |
-|---|---|
-| WASD o flechas | Moverse (cuatro direcciones) |
-| Espacio | Atacar con la espada |
-| E | Interactuar (abrir puertas) |
-| Esc | Pausa |
-| R | Reintentar (al perder o en pausa) |
-| M | Volver al menú (en pausa) |
-| Enter | Continuar (al terminar el nivel) |
+| Control | Acción |
+| --- | --- |
+| WASD / flechas | Movimiento en cuatro direcciones |
+| Espacio | Espada |
+| E | Leer, abrir, activar y empujar bloques |
+| Shift | Esquiva breve con recuperación |
+| Tab | Mapa de la zona descubierta |
+| Esc | Pausa y cierre de lectura/mapa |
+| R | Reintentar tras la derrota o desde pausa |
+| M | Volver al menú desde pausa |
 
-## Regenerar el nivel
+Llaves, cristales y frascos de curación se recogen al acercarse. El menú permite iniciar una aventura nueva o continuar desde la última zona visitada. El santuario previo al jefe guarda un punto de reintento durante la partida.
 
-El mapa del nivel está escrito como texto en `Assets/Editor/ConstructorNivel1.cs`.
-Después de cambiarlo, usa el menú **Shadow Dungeon > Construir Nivel 1**.
-Al regenerarlo se reemplazan la escena y los prefabs, así que se pierden los cambios hechos a mano en ellos.
+## La campaña
 
-Muros y pisos usan los *Rule Tiles* de Dungeon Tale (cada casilla elige su sprite según sus vecinas).
-Las colisiones están en un tilemap invisible aparte (`Colisiones`), con una casilla sólida por muro.
+- **Entrada · El archivo de los guardianes:** introducción segura, galería de combate, un archivo opcional, la cisterna y una puerta que consume la llave.
+- **Cripta · El peso de los recuerdos:** dos bloques sobre placas abren el primer relicario. El segundo cristal permanece protegido por un encuentro de combate. Un refugio permite prepararse antes de las trampas de la salida.
+- **Santuario · El juramento del Custodio:** una inscripción revela el orden de Luna, Sol y Estrella. Tras reunir el último cristal se abre la arena del jefe, con curación y checkpoint antes de entrar.
 
-## Estructura
+Las Sombras patrullan y persiguen por rutas transitables. Los Acechadores añaden una acometida con aviso. El Custodio combina mandobles anunciados y ondas radiales, con una segunda fase al perder la mitad de su vida. La victoria exige los tres cristales y derrotar al jefe.
 
-- `Assets/Scripts/Jugador`: movimiento, ataque y vida.
-- `Assets/Scripts/Enemigos`: la Sombra.
-- `Assets/Scripts/Objetos`: llave, puerta bloqueada, letreros, antorchas y salida.
-- `Assets/Scripts/Juego`: pausa, victoria, derrota, mensajes y cámara.
-- `Assets/Scripts/Interfaz`: HUD (barra de vida y llaves) y menú principal.
-- `Assets/Tileset/Dungeon Tale`: paquete de gráficos (sprites, tiles y animaciones de Aseprite).
+Las zonas tienen recorridos definidos, iluminación y paletas diferentes, pistas de historia, ramales opcionales, trampas anunciadas y recuperaciones para evitar bloqueos del progreso. La duración de 10–15 minutos es un objetivo de balance que todavía requiere pruebas con jugadores nuevos.
+
+## Capturas del ejecutable
+
+![La Entrada](Docs/Screenshots/entrada.png)
+
+![La Cripta](Docs/Screenshots/cripta.png)
+
+![El Santuario](Docs/Screenshots/santuario.png)
+
+## Proyecto y construcción
+
+La campaña nueva está en **Assets/SprintDaniel**. Los mapas y encuentros se editan en **Runtime/LevelDesign.cs**. El namespace propio evita colisiones con los scripts anteriores.
+
+En Unity:
+
+1. **Shadow Dungeon > Sprint Daniel > Construir campaña completa** genera los recursos y cuatro escenas.
+2. **Shadow Dungeon > Sprint Daniel > Validar diseño y progresión** comprueba conectividad, objetivos y puertas.
+3. **Shadow Dungeon > Sprint Daniel > Exportar Windows** crea Builds/Windows/ShadowDungeon.exe.
+
+El generador reemplaza únicamente las escenas generadas de Assets/SprintDaniel/Scenes. Las escenas originales Menu y Nivel1_Entrada siguen disponibles y permanecen incluidas al final de la configuración de compilación.
+
+[Diseño, arquitectura y cobertura de la presentación](Docs/SPRINT_DANIEL.md)
+
+[Documentación de la versión original](Docs/LEGACY_README.md)
+
+## Pruebas
+
+La campaña incorpora comprobaciones de integración que se activan únicamente con argumentos explícitos:
+
+    ShadowDungeon.exe --campaign-self-test --campaign-capture --report-dir "C:/resultados"
+
+Se verifican la persecución, el alcance de la espada y su enfriamiento, daño e invulnerabilidad, llave y puerta, transiciones entre zonas, empuje de los bloques y reinicio, cristales protegidos por enemigos, orden de runas, derrota, checkpoint, patrones del jefe y victoria final.
+
+La validación escribe un informe JSON. El argumento de capturas requiere ejecutar con una ventana visible para que Windows dibuje el juego. Las comprobaciones no escriben el checkpoint del usuario. El modo normal de juego no activa estas pruebas.
 
 ## Créditos
 
-- Gráficos: [Dungeon Tale - Fantasy RPG Sprites FX Tileset](https://assetstore.unity.com/packages/2d/environments/dungeon-tale-fantasy-rpg-sprites-fx-tileset-296458), de NullTale (Unity Asset Store, gratuito, EULA estándar de la Asset Store).
-  Esa licencia no permite publicar el paquete, así que este repositorio debe mantenerse privado; cada integrante puede agregarlo gratis a su cuenta.
-- Sonidos y fuente: [Kenney](https://kenney.nl), licencia CC0 (RPG Audio, Impact Sounds, Interface Sounds, Music Jingles y Kenney Fonts).
+Proyecto original: equipo Shadow Dungeon, con José Ángel Meraz Balderas, Tomas Eduardo Villegas Gomez, Oswaldo Nuñez Marrero, Daniel Eduardo Dominguez Montoya y Alan Cruz Martinez.
+
+- Gráficos: [Dungeon Tale - Fantasy RPG Sprites FX Tileset](https://assetstore.unity.com/packages/2d/environments/dungeon-tale-fantasy-rpg-sprites-fx-tileset-296458), de NullTale. Se conservan los recursos y atribuciones del proyecto original.
+- Sonidos y tipografía: [Kenney](https://kenney.nl), CC0.
+- Motor: Unity. El ambiente musical se sintetiza dentro del juego.

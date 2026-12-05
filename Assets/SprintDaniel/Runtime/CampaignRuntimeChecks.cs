@@ -1,0 +1,241 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
+
+namespace ShadowDungeon.SprintDaniel
+{
+    /// <summary>Explicit opt-in integration harness. Normal play never instantiates this component.</summary>
+    public sealed class CampaignRuntimeChecks : MonoBehaviour
+    {
+        [Serializable] sealed class Report
+        {
+            public string status,utc;
+            public List<string> checks=new List<string>();
+            public List<string> errors=new List<string>();
+        }
+        readonly Report report=new Report();
+        string output;
+        bool capture;
+        Keyboard testKeyboard;
+        DungeonGame Game { get { return DungeonGame.Current; } }
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        static void Bootstrap()
+        {
+            var args=Environment.GetCommandLineArgs();
+            if(!args.Contains("--campaign-self-test")) return;
+            CampaignState.SuppressCheckpointWrites=true;
+            var runner=new GameObject("Campaign integration checks").AddComponent<CampaignRuntimeChecks>();
+            DontDestroyOnLoad(runner.gameObject);
+            runner.capture=args.Contains("--campaign-capture");
+            int index=Array.IndexOf(args,"--report-dir");
+            runner.output=index>=0&&index+1<args.Length?args[index+1]:Path.Combine(Application.persistentDataPath,"CampaignChecks");
+            Directory.CreateDirectory(runner.output);
+            Application.logMessageReceived+=runner.OnLog;
+            Application.runInBackground=true;
+            InputSystem.settings.backgroundBehavior=InputSettings.BackgroundBehavior.IgnoreFocus;
+            runner.testKeyboard=InputSystem.AddDevice<Keyboard>("CampaignValidationKeyboard");
+            runner.testKeyboard.MakeCurrent();
+            Screen.SetResolution(1280,720,FullScreenMode.Windowed);
+        }
+        void OnLog(string text,string stack,LogType type)
+        {
+            if(type==LogType.Error||type==LogType.Exception||type==LogType.Assert) report.errors.Add(text+"\n"+stack);
+        }
+        IEnumerator Start()
+        {
+            var sequence=Run();
+            while(true)
+            {
+                object next;
+                try
+                {
+                    if(!sequence.MoveNext()) break;
+                    next=sequence.Current;
+                }
+                catch(Exception e) { report.errors.Add(e.ToString()); Finish(false); yield break; }
+                yield return next;
+            }
+            Finish(report.errors.Count==0);
+        }
+        void Finish(bool success)
+        {
+            report.status=success?"PASS":"FAIL"; report.utc=DateTime.UtcNow.ToString("O");
+            File.WriteAllText(Path.Combine(output,"CampaignRuntimeChecks.json"),JsonUtility.ToJson(report,true));
+            Application.logMessageReceived-=OnLog;
+            if(testKeyboard!=null) InputSystem.RemoveDevice(testKeyboard);
+            Debug.Log("SPRINT_DANIEL_SELF_TEST_"+report.status+": "+report.checks.Count+" comprobaciones; "+report.errors.Count+" errores.");
+            Application.Quit(success?0:1);
+        }
+        void Check(bool condition,string message)
+        {
+            if(!condition) throw new InvalidOperationException(message);
+            report.checks.Add(message); Debug.Log("CHECK PASS: "+message);
+        }
+        DungeonFeature Feature(FeatureKind kind,int value=-1,string id=null)
+        {
+            return Game.Features.First(f=>f.Plan.Kind==kind&&(value<0||f.Plan.Value==value)&&(id==null||f.Plan.Id==id));
+        }
+        void Configure()
+        {
+            Check(Game!=null&&Game.Initialized,"La escena "+SceneManager.GetActiveScene().name+" se inicializa");
+            Game.Automated=true; Game.Player.Automated=true;
+        }
+        void FreezeEnemies()
+        {
+            foreach(var enemy in Game.Enemies) { enemy.enabled=false; enemy.Body.linearVelocity=Vector2.zero; }
+        }
+        void MovePlayer(Vector2 point)
+        {
+            Game.Player.Body.position=point; Game.Player.transform.position=point;
+            Game.Player.Body.linearVelocity=Vector2.zero; Physics2D.SyncTransforms();
+        }
+        IEnumerator Capture(string name)
+        {
+            if(!capture) yield break;
+            yield return new WaitForSecondsRealtime(.8f);
+            yield return new WaitForEndOfFrame();
+            ScreenCapture.CaptureScreenshot(Path.Combine(output,name+".png"));
+            yield return new WaitForSecondsRealtime(.25f);
+        }
+        IEnumerator PushBlock(DungeonFeature block,Vector2Int direction)
+        {
+            MovePlayer((Vector2)block.transform.position-direction);
+            block.Interact(Game.Player);
+            yield return new WaitForSeconds(.25f);
+        }
+        IEnumerator Press(Key key,float hold=.1f)
+        {
+            InputSystem.QueueStateEvent(testKeyboard,new KeyboardState(key));
+            yield return new WaitForSecondsRealtime(hold);
+            InputSystem.QueueStateEvent(testKeyboard,new KeyboardState());
+            yield return new WaitForSecondsRealtime(.1f);
+        }
+        IEnumerator Run()
+        {
+            yield return new WaitForSecondsRealtime(1.5f);
+            Check(SceneManager.GetActiveScene().name=="SD_Menu","El ejecutable comienza en el menú de campaña");
+            yield return Capture("00-menu");
+            yield return Press(Key.Enter);
+            yield return new WaitForSecondsRealtime(1);
+            Configure(); yield return Capture("01-entrada");
+            Check(SceneManager.GetActiveScene().name=="SD_Entrada","Enter activa Nueva aventura desde el menú");
+            Check(Game.levelIndex==0&&Game.Player.Health==6,"La Entrada empieza con vida completa");
+            Game.Automated=false; Game.Player.Automated=false;
+            yield return Press(Key.Tab);
+            Check(Game.UI.MapOpen,"Tab abre el mapa mediante Input System");
+            yield return Press(Key.Escape);
+            Check(!Game.UI.MapOpen&&Game.CanPlay,"Escape cierra el mapa mediante Input System");
+            yield return Press(Key.Escape);
+            Check(Game.Status==CampaignStatus.Paused,"Escape abre la pausa mediante Input System");
+            yield return Press(Key.Escape);
+            Check(Game.CanPlay,"Escape reanuda mediante Input System");
+            Vector2 inputStart=Game.Player.Body.position;
+            yield return Press(Key.W,.28f);
+            Check(Game.Player.Body.position.y>inputStart.y+.3f,"W mueve al personaje mediante Input System");
+            yield return Press(Key.E);
+            Check(Game.UI.DialogOpen,"E lee la inscripción cercana mediante Input System");
+            yield return Capture("01b-lectura");
+            yield return Press(Key.Escape);
+            Check(Game.CanPlay&&!Game.UI.DialogOpen,"Escape cierra la lectura y devuelve el control");
+            Game.Automated=true; Game.Player.Automated=true;
+            Game.Pause(); Check(Time.timeScale==0&&Game.Status==CampaignStatus.Paused,"Pausa detiene el tiempo");
+            Game.Resume(); Check(Time.timeScale==1&&Game.CanPlay,"Continuar restaura la simulación");
+            Game.UI.ToggleMap(); Check(Game.UI.MapOpen&&Time.timeScale==0,"El mapa se abre con la partida detenida");
+            Game.UI.CloseDialog(); Check(Game.CanPlay&&!Game.UI.MapOpen,"Cerrar el mapa devuelve el control");
+            int health=Game.Player.Health;
+            Check(Game.Player.TakeHit(1,Game.Player.transform.position+Vector3.right),"El jugador recibe daño");
+            Check(!Game.Player.TakeHit(1,Game.Player.transform.position+Vector3.right)&&Game.Player.Health==health-1,"La invulnerabilidad evita daño repetido");
+            yield return new WaitForSeconds(1.1f); Game.Player.Heal(6);
+            var enemy=Game.Enemies[0];
+            enemy.enabled=false; enemy.Body.linearVelocity=Vector2.zero;
+            MovePlayer((Vector2)enemy.transform.position+Vector2.up*1.2f);
+            Game.Player.Automated=false;
+            yield return Press(Key.S,.08f);
+            int before=enemy.Health;
+            yield return Press(Key.Space);
+            Game.Player.Automated=true;
+            Check(enemy.Health==before-2,"La espada alcanza a una Sombra en su zona de impacto");
+            Game.Player.Attack();
+            Check(enemy.Health==before-2,"El enfriamiento impide ataques simultáneos");
+            enemy.Body.linearVelocity=Vector2.zero; enemy.enabled=true;
+            MovePlayer((Vector2)enemy.transform.position+Vector2.right*3);
+            float distance=Vector2.Distance(Game.Player.transform.position,enemy.transform.position);
+            yield return new WaitForSeconds(1.4f);
+            Check(Vector2.Distance(Game.Player.transform.position,enemy.transform.position)<distance-.3f,"La Sombra persigue físicamente al jugador");
+            FreezeEnemies(); MovePlayer(new Vector2(32.5f,10.5f));
+            yield return Capture("02-entrada-galeria");
+            var keyDoor=Feature(FeatureKind.Door);
+            keyDoor.Interact(Game.Player); Check(!keyDoor.Open,"La puerta no abre sin llave");
+            Check(Feature(FeatureKind.Key).Collect(Game.Player),"La llave se recoge");
+            keyDoor.Interact(Game.Player);
+            Check(keyDoor.Open&&Game.Player.Keys==0,"La puerta consume la llave y retira el bloqueo");
+            Game.Travel(); yield return new WaitForSecondsRealtime(1.4f);
+            Configure();
+            Check(Game.levelIndex==1,"La salida de Entrada conduce a Cripta");
+            Check(Game.Enemies.Any(e=>e.Fast)&&Game.Enemies.Any(e=>!e.Fast),"La Cripta contiene Sombras y Acechadores");
+            FreezeEnemies(); MovePlayer(new Vector2(13.5f,25.5f));
+            yield return Capture("03-cripta-contrapesos");
+            var blocks=Game.Features.Where(f=>f.Plan.Kind==FeatureKind.Block).OrderBy(f=>f.Plan.Cell.x).ToArray();
+            var plates=Game.Features.Where(f=>f.Plan.Kind==FeatureKind.Plate).OrderBy(f=>f.Plan.Cell.x).ToArray();
+            yield return PushBlock(blocks[0],Vector2Int.left);
+            for(int i=0;i<5;i++) yield return PushBlock(blocks[0],Vector2Int.up);
+            Game.CheckWeightPuzzle();
+            Check(Game.PlateOccupied(plates[0])&&!Game.WeightSolved,"Una sola placa ocupada mantiene el sello cerrado");
+            Game.ResetWeights();
+            Check(Vector2.Distance(blocks[0].transform.position,LevelDesign.Center(blocks[0].OriginalCell))<.01f,"La palanca recupera un bloque y evita bloqueos del acertijo");
+            yield return PushBlock(blocks[0],Vector2Int.left);
+            for(int i=0;i<5;i++) yield return PushBlock(blocks[0],Vector2Int.up);
+            yield return PushBlock(blocks[1],Vector2Int.right);
+            for(int i=0;i<5;i++) yield return PushBlock(blocks[1],Vector2Int.up);
+            Game.CheckWeightPuzzle();
+            Check(Game.WeightSolved&&Feature(FeatureKind.Door,-1,"weights").Open,"Dos contrapesos abren el relicario");
+            Check(Feature(FeatureKind.Crystal,0).Collect(Game.Player),"Primer cristal recuperado");
+            MovePlayer(new Vector2(37.5f,27.5f)); yield return Capture("04-cripta-relicario");
+            Check(!Feature(FeatureKind.Crystal,1).Collect(Game.Player),"El segundo cristal permanece sellado con enemigos vivos");
+            MovePlayer(new Vector2(55.5f,28.5f)); yield return Capture("05-cripta-claustro");
+            foreach(var e in Game.Enemies.Where(e=>e.Encounter=="ambush")) e.TakeHit(100,Game.Player.transform.position);
+            Check(Feature(FeatureKind.Crystal,1).Collect(Game.Player)&&CampaignState.CrystalCount==2,"Vencer a los guardianes permite recuperar el segundo cristal");
+            Game.Travel(); yield return new WaitForSecondsRealtime(1.4f);
+            Configure(); FreezeEnemies();
+            Check(Game.levelIndex==2,"La Cripta conduce al Santuario");
+            MovePlayer(new Vector2(14.5f,29.5f)); yield return Capture("06-santuario-runas");
+            Check(!Game.ActivateRune(Feature(FeatureKind.Rune,2))&&Game.RuneProgress==0,"Una secuencia incorrecta reinicia las runas");
+            Check(!Feature(FeatureKind.Door,-1,"runes").Open,"El sello de runas comienza cerrado");
+            Game.ActivateRune(Feature(FeatureKind.Rune,0)); Game.ActivateRune(Feature(FeatureKind.Rune,1)); Game.ActivateRune(Feature(FeatureKind.Rune,2));
+            Check(Game.RuneSolved&&Feature(FeatureKind.Door,-1,"runes").Open,"Luna, Sol y Estrella abren la cámara del tercer cristal");
+            Feature(FeatureKind.Door,-1,"crystals").Interact(Game.Player);
+            Check(!Feature(FeatureKind.Door,-1,"crystals").Open,"La arena requiere los tres cristales");
+            Check(!Game.FinishCampaign(),"La victoria exige cristales y Custodio derrotado");
+            Check(Feature(FeatureKind.Crystal,2).Collect(Game.Player)&&CampaignState.AllCrystals,"Los tres cristales se conservan durante la campaña");
+            Feature(FeatureKind.Checkpoint).Interact(Game.Player);
+            Check(CampaignState.BossCheckpoint,"El santuario registra el punto de reintento del jefe");
+            Game.Player.TakeHit(100,Game.Player.transform.position+Vector3.right);
+            Check(Game.Status==CampaignStatus.Defeated,"La vida a cero activa la derrota");
+            yield return Capture("07-derrota");
+            Game.Retry(); yield return new WaitForSecondsRealtime(1);
+            Configure(); FreezeEnemies();
+            Check(Game.Player.Health==6&&Vector2.Distance(Game.Player.transform.position,new Vector2(37.5f,39.5f))<.2f,"Reintentar restaura la vida y vuelve al santuario");
+            Feature(FeatureKind.Door,-1,"crystals").Interact(Game.Player);
+            Check(Feature(FeatureKind.Door,-1,"crystals").Open,"El sello final abre con los tres cristales");
+            MovePlayer(new Vector2(43.5f,48.5f));
+            yield return new WaitForSeconds(2);
+            Check(Game.Boss.Active,"Entrar en la arena despierta al Custodio");
+            Check(!Feature(FeatureKind.Door,-1,"crystals").Open,"La arena se cierra durante el combate");
+            yield return Capture("08-custodio-mandoble");
+            MovePlayer(new Vector2(33.5f,59.5f));
+            yield return new WaitForSeconds(5.7f);
+            Check(Game.Boss.CompletedAttacks>=2,"El Custodio ejecuta mandoble y ondas del sello");
+            Check(Game.Boss.TakeHit(20,Game.Player.transform.position)&&Game.Boss.Enraged,"El Custodio cambia de fase al perder la mitad de su vida");
+            yield return new WaitForSeconds(.2f);
+            Game.Boss.TakeHit(100,Game.Player.transform.position);
+            Check(Game.Status==CampaignStatus.Victory,"Vencer al jefe con tres cristales completa la aventura");
+            yield return Capture("09-final");
+        }
+    }
+}
