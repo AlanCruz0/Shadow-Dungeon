@@ -15,6 +15,9 @@ namespace ShadowDungeon.SprintDaniel
         public SpriteRenderer Visual { get; protected set; }
         protected Color baseColor = Color.white;
         protected float knockUntil, immuneUntil;
+        protected virtual float HitImmunitySeconds { get { return 0; } }
+        protected virtual string HitCue { get { return "impacto"; } }
+        protected virtual string DeathCue { get { return "muerte_sombra"; } }
         public virtual void Initialize(DungeonGame game, Sprite sprite, int health)
         {
             Game=game; Health=MaxHealth=health;
@@ -33,11 +36,12 @@ namespace ShadowDungeon.SprintDaniel
         public virtual bool TakeHit(int amount, Vector2 origin, float force=4f)
         {
             if(Dead || !Game.CanPlay || Time.time<immuneUntil) return false;
-            Health=Mathf.Max(0,Health-amount); immuneUntil=Time.time+.12f;
+            Health=Mathf.Max(0,Health-amount); immuneUntil=Time.time+HitImmunitySeconds;
             Vector2 push=((Vector2)transform.position-origin).normalized;
             if(push.sqrMagnitude<.1f) push=Vector2.down;
             Body.linearVelocity=push*force; knockUntil=Time.time+.16f;
             Game.Burst(transform.position+Vector3.up*.4f,baseColor,8);
+            Game.Sound(HitCue);
             if(Dead) Die(); else StartCoroutine(Flash());
             return true;
         }
@@ -51,7 +55,7 @@ namespace ShadowDungeon.SprintDaniel
         {
             Body.linearVelocity=Vector2.zero;
             Game.Burst(transform.position+Vector3.up*.4f,new Color(.6f,.7f,1f),18);
-            Game.Sound("sombra_desaparece");
+            Game.Sound(DeathCue);
             Game.ActorDefeated(this);
             Destroy(gameObject);
         }
@@ -62,10 +66,14 @@ namespace ShadowDungeon.SprintDaniel
         public Vector2 Facing { get; private set; } = Vector2.down;
         public int Keys;
         public bool Automated;
-        public float AttackCooldown { get { return Mathf.Max(0,nextAttack-Time.time); } }
+        public int AttackCount { get; private set; }
+        public bool SwordVisible { get { return sword!=null&&sword.enabled; } }
         public float DodgeCooldown { get { return Mathf.Max(0,nextDodge-Time.time); } }
         Vector2 input;
-        float nextAttack, nextDodge, dodgeUntil;
+        float nextDodge, dodgeUntil;
+        Coroutine swordSwing;
+        protected override float HitImmunitySeconds { get { return 1f; } }
+        protected override string HitCue { get { return "dano"; } }
         Animator animator;
         SpriteRenderer sword;
         DungeonFeature selected;
@@ -81,12 +89,10 @@ namespace ShadowDungeon.SprintDaniel
         {
             if(Game==null || !Game.CanPlay || Dead || Automated) { input=Vector2.zero; return; }
             var k=Keyboard.current; if(k==null) return;
-            input=Vector2.zero;
-            if(k.wKey.isPressed||k.upArrowKey.isPressed) input.y=1;
-            if(k.sKey.isPressed||k.downArrowKey.isPressed) input.y=-1;
-            if(k.aKey.isPressed||k.leftArrowKey.isPressed) input.x=-1;
-            if(k.dKey.isPressed||k.rightArrowKey.isPressed) input.x=1;
-            if(input.x!=0) input.y=0;
+            input=new Vector2(
+                (k.dKey.isPressed||k.rightArrowKey.isPressed?1:0)-(k.aKey.isPressed||k.leftArrowKey.isPressed?1:0),
+                (k.wKey.isPressed||k.upArrowKey.isPressed?1:0)-(k.sKey.isPressed||k.downArrowKey.isPressed?1:0));
+            input=Vector2.ClampMagnitude(input,1);
             if(input.sqrMagnitude>0) Facing=input;
             if(Facing.x!=0) Visual.flipX=Facing.x<0;
             if(animator!=null) animator.Play(input.sqrMagnitude>0?"Move":"Idle");
@@ -94,6 +100,7 @@ namespace ShadowDungeon.SprintDaniel
             if((k.leftShiftKey.wasPressedThisFrame||k.rightShiftKey.wasPressedThisFrame)&&Time.time>=nextDodge)
             {
                 dodgeUntil=Time.time+.18f; immuneUntil=dodgeUntil; nextDodge=Time.time+1.15f;
+                Game.Sound("esquiva");
                 Game.Burst(transform.position,new Color(.7f,.85f,1,.65f),6);
             }
             selected=Game.NearestFeature(transform.position);
@@ -110,12 +117,11 @@ namespace ShadowDungeon.SprintDaniel
         }
         public void Attack()
         {
-            if(!Game.CanPlay||Time.time<nextAttack||Time.time<dodgeUntil) return;
-            nextAttack=Time.time+.34f; Game.Sound("espada");
+            if(Game==null||!Game.CanPlay||Dead) return;
+            AttackCount++; Game.Sound("espada");
             Vector2 center=(Vector2)transform.position+Vector2.up*.3f+Facing*.78f;
-            sword.transform.position=center;
-            sword.transform.rotation=Quaternion.Euler(0,0,Vector2.SignedAngle(Vector2.up,Facing)+45);
-            sword.enabled=true; CancelInvoke(nameof(HideSword)); Invoke(nameof(HideSword),.12f);
+            if(swordSwing!=null) StopCoroutine(swordSwing);
+            swordSwing=StartCoroutine(SwingSword(Facing));
             var hit=new HashSet<CombatActor>();
             foreach(var collider in Physics2D.OverlapCircleAll(center,.64f))
             {
@@ -124,11 +130,23 @@ namespace ShadowDungeon.SprintDaniel
                     actor.TakeHit(2,transform.position);
             }
         }
-        void HideSword() { if(sword!=null) sword.enabled=false; }
+        IEnumerator SwingSword(Vector2 direction)
+        {
+            sword.enabled=true;
+            for(float elapsed=0;elapsed<.16f;elapsed+=Time.deltaTime)
+            {
+                float sweep=Mathf.Lerp(-65,65,elapsed/.16f);
+                Vector2 arc=Quaternion.Euler(0,0,sweep)*direction;
+                sword.transform.position=transform.position+Vector3.up*.3f+(Vector3)(arc*.78f);
+                sword.transform.rotation=Quaternion.Euler(0,0,Vector2.SignedAngle(Vector2.up,direction)+sweep+45);
+                yield return null;
+            }
+            sword.enabled=false; swordSwing=null;
+        }
         public override bool TakeHit(int amount,Vector2 origin,float force=4f)
         {
             if(!base.TakeHit(amount,origin,force)) return false;
-            immuneUntil=Time.time+1f; Game.Sound("dano"); Game.Shake(.18f);
+            Game.Shake(.18f);
             return true;
         }
         public void Heal(int amount) { Health=Mathf.Min(MaxHealth,Health+amount); }
@@ -138,6 +156,7 @@ namespace ShadowDungeon.SprintDaniel
     public sealed class ShadowActor : CombatActor
     {
         public bool Fast { get; private set; }
+        protected override string DeathCue { get { return Fast?"muerte_acechador":"muerte_sombra"; } }
         public string Encounter { get; private set; }
         Vector2 patrolA,patrolB,target,chargeDirection;
         List<Vector2> path=new List<Vector2>();
@@ -175,6 +194,7 @@ namespace ShadowDungeon.SprintDaniel
                     winding=true; windupUntil=Time.time+.6f;
                     chargeDirection=(target-(Vector2)transform.position).normalized;
                     Visual.color=new Color(1,.35f,.22f);
+                    Game.Sound("aviso_acechador");
                     Game.Telegraph((Vector2)transform.position+chargeDirection*1.4f,.8f,.6f,new Color(1,.47f,.17f,.3f));
                     Body.linearVelocity=Vector2.zero; return;
                 }
@@ -198,6 +218,7 @@ namespace ShadowDungeon.SprintDaniel
 
     public sealed class CustodianActor : CombatActor
     {
+        protected override string HitCue { get { return "impacto_metal"; } }
         public bool Active { get; private set; }
         public int CompletedAttacks { get; private set; }
         public bool Enraged { get { return Health<=MaxHealth/2; } }
@@ -246,11 +267,12 @@ namespace ShadowDungeon.SprintDaniel
             if(pattern++%2==0)
             {
                 Game.UI.BossIntent("MANDOBLE · sal de la marca");
+                Game.Sound("aviso_custodio");
                 Vector2 impact=Body.position+Vector2.ClampMagnitude((Vector2)Game.Player.transform.position-Body.position,3.3f);
                 Game.Telegraph(impact,1.9f,.95f,new Color(1,.25f,.22f,.42f));
                 yield return new WaitForSeconds(.95f);
                 if(Dead) yield break;
-                Game.Burst(impact,new Color(1,.53f,.2f),28); Game.Shake(.2f); Game.Sound("golpe");
+                Game.Burst(impact,new Color(1,.53f,.2f),28); Game.Shake(.2f); Game.Sound("mandoble");
                 if(Vector2.Distance(Game.Player.Body.position,impact)<1.9f&&Game.LineClear(impact,Game.Player.Body.position))
                     Game.Player.TakeHit(2,impact,6f);
             }
@@ -274,7 +296,7 @@ namespace ShadowDungeon.SprintDaniel
         }
         void ShootWave(float offset)
         {
-            Game.Sound("puerta_cerrada");
+            Game.Sound("onda_sello");
             for(int i=0;i<8;i++)
             {
                 float a=(offset+i*45)*Mathf.Deg2Rad;
@@ -290,7 +312,7 @@ namespace ShadowDungeon.SprintDaniel
         {
             StopAllCoroutines(); Body.linearVelocity=Vector2.zero;
             Game.Burst(transform.position,new Color(1,.8f,.35f),60);
-            Game.Sound("victoria"); Visual.enabled=false;
+            Game.Sound("muerte_custodio"); Visual.enabled=false;
             Game.FinishCampaign();
         }
     }

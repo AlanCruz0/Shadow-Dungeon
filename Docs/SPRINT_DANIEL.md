@@ -1,7 +1,8 @@
 # Sprint Daniel: el último juramento
 
-Rama: SPRINT-DANIEL. Base: 77688e2 de AlanCruz0/Shadow-Dungeon, rama nivel-1-entrada.
-Repositorio de entrega: DanSoryu/Shadow-Dungeon.
+Rama actual: SPRINT-DANIEL-COMBATE-AUDIO en AlanCruz0/Shadow-Dungeon.
+Incluye la primera entrega SPRINT-DANIEL, publicada en DanSoryu/Shadow-Dungeon.
+Base original de la campaña: 77688e2, rama nivel-1-entrada.
 
 La implementación nueva vive en Assets/SprintDaniel, bajo el namespace
 ShadowDungeon.SprintDaniel. Las escenas y scripts del juego anterior siguen
@@ -12,8 +13,8 @@ disponibles. La campaña tiene su propio menú y su propia clave de checkpoint.
 | Objetivo | Implementación |
 | --- | --- |
 | Aventura 2D para PC con vista superior | Campaña de tres zonas y exportador para Windows |
-| Movimiento en cuatro direcciones | WASD/flechas, cuerpo físico y colisiones |
-| Espada, daño e invulnerabilidad | Área de impacto orientada, enfriamiento y un segundo de protección |
+| Movimiento en ocho direcciones | WASD/flechas, diagonal normalizada, cuerpo físico y colisiones |
+| Espada, daño e invulnerabilidad | Área de impacto orientada, golpe por pulsación y un segundo de protección para el jugador |
 | Dos enemigos | Sombra de patrulla y Acechador con acometida anunciada |
 | Persecución | Búsqueda de caminos BFS sobre el mapa, con puertas y bloques como obstáculos |
 | Tres cristales | Dos en Cripta, uno en Santuario; contador común a la campaña |
@@ -70,6 +71,7 @@ Al quedar por debajo de la mitad de su vida añade una segunda onda desplazada.
 - CampaignActors: jugador, Sombra, Acechador, Custodio y proyectiles.
 - DungeonFeature: puertas, trampas, bloques, placas, runas y coleccionables.
 - CampaignUI: menú, HUD, mapa, lectura, pausa y desenlace.
+- CampaignAudio: música persistente, fundidos, efectos simultáneos y volúmenes.
 - CampaignState: cristales de la partida y checkpoint básico de zona.
 - CampaignAssets: referencias serializadas a gráficos, animaciones, tiles y audio.
 - CampaignBuilder: importación de recursos, generación de escenas, validación y exportación.
@@ -77,7 +79,7 @@ Al quedar por debajo de la mitad de su vida añade una segunda onda desplazada.
 
 Se conservan la cámara propia y los textos de uGUI en lugar de incorporar
 Cinemachine o TextMeshPro. Los efectos nuevos sí usan Particle System.
-El ambiente sonoro se sintetiza en el juego y los efectos originales son de Kenney.
+La versión 1.1 incorpora seis temas y 34 efectos sintetizados originales. Los efectos de Kenney se conservan como recursos heredados.
 Bfxr y Audacity no son dependencias de ejecución.
 
 ## Controles
@@ -132,11 +134,14 @@ partida. No implementa un inventario complejo ni un guardado completo del mundo.
 ## Créditos
 
 Proyecto original del equipo Shadow Dungeon.
-Gráficos: Dungeon Tale, de NullTale. Sonidos y fuente: Kenney, CC0.
+Gráficos: Dungeon Tale, de NullTale. Sonidos heredados y fuente: Kenney, CC0.
+Música y efectos de la versión 1.1: composiciones y síntesis originales.
 Los recursos conservan sus licencias y atribuciones originales.
 
 
-## Resultado de la entrega
+## Resultado de la versión 1.1
 
-Exportación de Windows: 0 errores. Comprobaciones de integración: 50 aprobadas, 0 errores.
+Exportación de Windows: 0 errores. Comprobaciones de integración: 74 aprobadas, 0 errores.
 El informe y las capturas de la ejecución se conservan en Docs/Validation y Docs/Screenshots.
+La primera entrega (1.0) tenía 50 comprobaciones; la 1.1 añade cobertura de diagonal,
+golpes rápidos, efectos por evento, volúmenes y cambios de banda sonora.

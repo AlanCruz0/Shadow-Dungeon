@@ -1,6 +1,6 @@
 # Shadow Dungeon · El último juramento
 
-Campaña de aventura 2D para Windows, hecha con Unity 6 y C#. Rama **SPRINT-DANIEL**, publicada en el fork de **DanSoryu** a partir de nivel-1-entrada, del proyecto de AlanCruz0.
+Campaña de aventura 2D para Windows, hecha con Unity 6 y C#. Rama **SPRINT-DANIEL-COMBATE-AUDIO** en **AlanCruz0/Shadow-Dungeon**, desarrollada por DanSoryu sobre la campaña del Sprint Daniel.
 
 Meraz, aprendiz de guardián, queda atrapado tras romperse un sello antiguo. Para regresar debe atravesar la Entrada, recuperar dos cristales en la Cripta y encontrar el último en el Santuario, donde lo espera el Custodio.
 
@@ -14,8 +14,8 @@ Editor configurado: **Unity 6000.3.15f1**. URP 17.3.0 e Input System 1.20.0.
 
 | Control | Acción |
 | --- | --- |
-| WASD / flechas | Movimiento en cuatro direcciones |
-| Espacio | Espada |
+| WASD / flechas | Movimiento en ocho direcciones, con diagonal normalizada |
+| Espacio | Un nuevo golpe por cada pulsación, sin enfriamiento |
 | E | Leer, abrir, activar y empujar bloques |
 | Shift | Esquiva breve con recuperación |
 | Tab | Mapa de la zona descubierta |
@@ -24,6 +24,14 @@ Editor configurado: **Unity 6000.3.15f1**. URP 17.3.0 e Input System 1.20.0.
 | M | Volver al menú desde pausa |
 
 Llaves, cristales y frascos de curación se recogen al acercarse. El menú permite iniciar una aventura nueva o continuar desde la última zona visitada. El santuario previo al jefe guarda un punto de reintento durante la partida.
+
+## Combate y audio · versión 1.1
+
+Cada pulsación de Espacio reinicia el golpe y su animación. El personaje puede moverse y atacar en diagonal a velocidad normal. Se conserva la protección del jugador al recibir daño.
+
+Hay seis temas musicales: menú, Entrada, Cripta, Santuario y dos fases del Custodio. Los efectos diferencian impactos, muertes, pociones, cristales, puertas y acertijos. Música y efectos se ajustan por separado desde **Sonido** en el menú o la pausa.
+
+[Detalles del combate y del audio](Docs/COMBATE_AUDIO.md)
 
 ## La campaña
 
@@ -65,14 +73,17 @@ La campaña incorpora comprobaciones de integración que se activan únicamente 
 
     ShadowDungeon.exe --campaign-self-test --campaign-capture --report-dir "C:/resultados"
 
-Se verifican la persecución, el alcance de la espada y su enfriamiento, daño e invulnerabilidad, llave y puerta, transiciones entre zonas, empuje de los bloques y reinicio, cristales protegidos por enemigos, orden de runas, derrota, checkpoint, patrones del jefe y victoria final.
+Se verifican las diagonales en ambos órdenes de pulsación, el spam de espada, los efectos y cambios de música, la persecución, el alcance de la espada, daño e invulnerabilidad, llave y puerta, transiciones entre zonas, empuje de los bloques y reinicio, cristales protegidos por enemigos, orden de runas, derrota, checkpoint, patrones del jefe y victoria final.
 
 La validación escribe un informe JSON. El argumento de capturas requiere ejecutar con una ventana visible para que Windows dibuje el juego. Las comprobaciones no escriben el checkpoint del usuario. El modo normal de juego no activa estas pruebas.
+
+Versión 1.1 verificada en el ejecutable de Windows: **74 comprobaciones aprobadas,
+0 errores**. El informe está en Docs/Validation/CampaignRuntimeChecks.json.
 
 ## Créditos
 
 Proyecto original: equipo Shadow Dungeon, con José Ángel Meraz Balderas, Tomas Eduardo Villegas Gomez, Oswaldo Nuñez Marrero, Daniel Eduardo Dominguez Montoya y Alan Cruz Martinez.
 
 - Gráficos: [Dungeon Tale - Fantasy RPG Sprites FX Tileset](https://assetstore.unity.com/packages/2d/environments/dungeon-tale-fantasy-rpg-sprites-fx-tileset-296458), de NullTale. Se conservan los recursos y atribuciones del proyecto original.
-- Sonidos y tipografía: [Kenney](https://kenney.nl), CC0.
-- Motor: Unity. El ambiente musical se sintetiza dentro del juego.
+- Fuente y sonidos de la versión inicial: [Kenney](https://kenney.nl), CC0.
+- Banda sonora y 34 efectos de este sprint: composiciones y síntesis originales. Motor: Unity.

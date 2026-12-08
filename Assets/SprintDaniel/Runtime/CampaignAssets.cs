@@ -14,6 +14,7 @@ namespace ShadowDungeon.SprintDaniel
         public SpriteEntry[] sprites;
         public AnimationEntry[] animations;
         public SoundEntry[] sounds;
+        public SoundEntry[] music;
         public TileBase floorDirt, floorMetal, floorRed, wall;
         public Material spriteMaterial, particleMaterial;
         public Font font;
@@ -37,6 +38,11 @@ namespace ShadowDungeon.SprintDaniel
         public AudioClip Sound(string name)
         {
             foreach (var entry in sounds) if (entry.name == name) return entry.clip;
+            return null;
+        }
+        public AudioClip Music(string name)
+        {
+            if(music!=null) foreach(var entry in music) if(entry.name==name) return entry.clip;
             return null;
         }
     }

@@ -1,27 +1,43 @@
-# Shadow Dungeon · Sprint Daniel
+# Shadow Dungeon · Sprint Daniel 1.1
 
-Campaña completa de tres zonas para Windows: Entrada, Cripta y Santuario.
+Movimiento en ocho direcciones, espada por pulsación y nueva banda sonora para
+la campaña de tres zonas: Entrada, Cripta y Santuario.
 
-- Recorridos con salas de identidad propia, ramales opcionales, pistas de historia e iluminación diferenciada.
-- Dos tipos de enemigos con navegación y acometidas anunciadas.
-- Tres cristales, llave consumible y progresión entre zonas.
-- Acertijo de contrapesos con reinicio y secuencia de Luna, Sol y Estrella.
-- Doce trampas de púas con aviso, esquiva, curación, mapa y checkpoint antes del jefe.
-- Custodio con mandoble, ondas radiales y segunda fase.
-- Menú, pausa, derrota, reintento, desenlace y créditos.
+- Cada pulsación de Espacio ejecuta otro golpe y reinicia la animación, sin esperar
+  a que termine el anterior. Cada golpe puede causar daño y reproduce su sonido.
+- WASD y flechas permiten caminar en diagonal sin aumentar la velocidad. El orden
+  en que se pulsan las teclas no cambia el resultado.
+- Seis temas originales para menú, exploración y las dos fases del Custodio, con
+  transiciones suaves entre escenas.
+- 34 efectos nuevos para espada, impactos, muertes, curación, cristales, puertas,
+  acertijos, cofres y ataques del jefe.
+- Controles independientes de música y efectos desde el menú y la pausa.
+- Se conserva la campaña completa: tres cristales, dos acertijos, dos tipos de
+  enemigos, doce trampas, mapa, esquiva, checkpoint y jefe con dos patrones.
 
 ## Ejecutar
 
-Descomprimir el ZIP completo y abrir ShadowDungeon.exe. Conservar las carpetas y bibliotecas que lo acompañan.
+Descomprimir el ZIP completo y abrir ShadowDungeon.exe. Conservar las carpetas y
+bibliotecas que lo acompañan. Para jugar no se necesita instalar Unity ni Python.
 
-WASD/flechas: moverse. Espacio: atacar. E: interactuar. Shift: esquivar. Tab: mapa. Esc: pausa.
+WASD/flechas: moverse. Espacio: atacar en cada pulsación. E: interactuar.
+Shift: esquivar. Tab: mapa. Esc: pausa. Sonido: volúmenes y prueba de efecto.
 
 ## Código y verificaciones
 
-El código corresponde a la rama SPRINT-DANIEL del fork DanSoryu/Shadow-Dungeon. Las escenas y scripts originales se conservan. La rama original de AlanCruz0 no recibe cambios.
+Rama SPRINT-DANIEL-COMBATE-AUDIO del repositorio original AlanCruz0/Shadow-Dungeon.
+La entrega anterior SPRINT-DANIEL está incluida en esta rama.
 
-Unity 6000.3.15f1. Exportación Windows sin errores. El repositorio incluye las comprobaciones de diseño y el informe del recorrido de integración, además de capturas reales del ejecutable.
+Unity 6000.3.15f1. El repositorio incluye el informe del recorrido de integración
+en Docs/Validation, capturas del ejecutable y el catálogo técnico de audio.
+El generador de la música y los efectos está en Tools/generate_campaign_audio.py.
+Exportación Windows: 0 errores. Recorrido de integración: 74 comprobaciones
+aprobadas y 0 errores.
 
-La duración de 10–15 minutos es un objetivo de balance que requiere medirse con jugadores nuevos.
+La duración de 10–15 minutos es un objetivo de balance que requiere medirse con
+jugadores nuevos. El ataque libre cambia la dificultad; conviene recoger sus
+comentarios antes de ajustar la vida de los enemigos.
 
-Gráficos: Dungeon Tale, de NullTale. Sonidos y tipografía: Kenney (CC0). Créditos completos en el juego y el repositorio.
+Gráficos: Dungeon Tale, de NullTale. Fuente y efectos heredados: Kenney (CC0).
+Música y efectos nuevos: composiciones y síntesis originales, sin muestras de
+terceros. Créditos completos en el juego y el repositorio.

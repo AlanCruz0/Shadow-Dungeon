@@ -140,7 +140,7 @@ namespace ShadowDungeon.SprintDaniel
             {
                 bool occupied=Game.PlateOccupied(this);
                 glow.color=occupied?new Color(.35f,1,.65f,.7f):new Color(1,.72f,.25f,.42f);
-                if(occupied&&!lastOccupied) Game.Sound("puerta_abrir");
+                if(occupied&&!lastOccupied) Game.Sound("placa");
                 lastOccupied=occupied;
             }
             if(Plan.Kind==FeatureKind.Checkpoint&&distance<1.2f&&CampaignState.AllCrystals&&!CampaignState.BossCheckpoint)
@@ -151,9 +151,9 @@ namespace ShadowDungeon.SprintDaniel
             if(!Game.CanPlay) return;
             switch(Plan.Kind)
             {
-                case FeatureKind.Sign: Game.UI.Lore(Plan.Text); break;
+                case FeatureKind.Sign: Game.Sound("pagina"); Game.UI.Lore(Plan.Text); break;
                 case FeatureKind.Chest:
-                    if(!Open) { Open=true; player.Heal(2); Game.Sound("llave"); Game.Burst(transform.position,new Color(1,.8f,.3f),12); }
+                    if(!Open) { Open=true; player.Heal(2); Game.Sound("cofre"); Game.Burst(transform.position,new Color(1,.8f,.3f),12); }
                     Game.UI.Lore(Plan.Text); break;
                 case FeatureKind.Checkpoint: Rest(player); break;
                 case FeatureKind.Exit:
@@ -164,7 +164,7 @@ namespace ShadowDungeon.SprintDaniel
                     if(Plan.Id=="key")
                     {
                         if(player.Keys>0) { player.Keys--; OpenDoor(); }
-                        else { Game.Sound("puerta_cerrada"); Game.Toast("La puerta necesita la llave del archivo.",3); }
+                        else { Game.Sound("cerrada"); Game.Toast("La puerta necesita la llave del archivo.",3); }
                     }
                     else if(Plan.Id=="crystals")
                     {
@@ -196,13 +196,13 @@ namespace ShadowDungeon.SprintDaniel
                 Game.Toast("Recuerdo anclado. Si caes, volverás a este santuario.",4);
             }
             else Game.Toast("La luz restaura tu vida. Reúne los tres cristales.",3);
-            Game.Sound("llave");
+            Game.Sound("santuario");
         }
         IEnumerator PushTo(Vector2Int target)
         {
             Moving=true; Vector3 start=transform.position,end=LevelDesign.Center(target);
             for(float t=0;t<1;t+=Time.deltaTime/.17f) { transform.position=Vector3.Lerp(start,end,t); yield return null; }
-            transform.position=end; Moving=false; Physics2D.SyncTransforms(); Game.Sound("golpe");
+            transform.position=end; Moving=false; Physics2D.SyncTransforms(); Game.Sound("piedra");
         }
         public void ResetBlock()
         {
@@ -216,20 +216,21 @@ namespace ShadowDungeon.SprintDaniel
         public bool Collect(PlayerActor player)
         {
             if(Collected) return false;
+            string cue="llave";
             if(Plan.Kind==FeatureKind.Heal)
             {
                 if(player.Health==player.MaxHealth) return false;
-                player.Heal(3); Game.Toast("La luz restaura 3 puntos de vida.",2);
+                cue="pocion"; player.Heal(3); Game.Toast("La luz restaura 3 puntos de vida.",2);
             }
             else if(Plan.Kind==FeatureKind.Key) { player.Keys++; Game.Toast("Llave del archivo obtenida. Busca el paso al este.",3); }
             else if(Plan.Kind==FeatureKind.Crystal)
             {
                 if(Game.EncounterAlive(Plan.Id)) { Game.Toast("El cristal está velado. Derrota a sus guardianes.",2); return false; }
-                CampaignState.Collect(Plan.Value);
+                cue="cristal"; CampaignState.Collect(Plan.Value);
                 Game.Toast("CRISTAL RECUPERADO · "+CampaignState.CrystalCount+" / 3",4);
             }
             else return false;
-            Collected=true; Game.Sound("llave"); Game.Burst(transform.position,Game.Design.Accent,18);
+            Collected=true; Game.Sound(cue); Game.Burst(transform.position,Game.Design.Accent,18);
             gameObject.SetActive(false); return true;
         }
         public void OpenDoor(bool announce=true)
@@ -237,7 +238,7 @@ namespace ShadowDungeon.SprintDaniel
             if(Open) return;
             Open=true; if(solid!=null) solid.enabled=false;
             Visual.color=new Color(.45f,.85f,.7f,.24f);
-            if(announce) { Game.Sound("puerta_abrir"); Game.Burst(transform.position,Game.Design.Accent,14); Game.Toast("El sello se ha abierto.",2); }
+            if(announce) { Game.Sound("desbloqueo"); Game.Burst(transform.position,Game.Design.Accent,14); Game.Toast("El sello se ha abierto.",2); }
         }
         public void CloseDoor()
         {

@@ -60,7 +60,7 @@ namespace ShadowDungeon.SprintDaniel
             colors.selectedColor=new Color(1,.85f,.6f); colors.pressedColor=new Color(.65f,.55f,.8f); button.colors=colors;
             var navigation=button.navigation; navigation.mode=Navigation.Mode.Automatic; button.navigation=navigation;
             Label(image.transform,text,.04f,.05f,.92f,.9f,21,ivory,TextAnchor.MiddleCenter);
-            button.onClick.AddListener(()=>action());
+            button.onClick.AddListener(()=>{ game.Sound("ui_confirm"); action(); });
             return button;
         }
         public void BuildMenu()
@@ -75,6 +75,7 @@ namespace ShadowDungeon.SprintDaniel
             var continueButton=ButtonAt(canvas,"CONTINUAR",.075f,.257f,.30f,.067f,()=>game.ContinueRun());
             continueButton.interactable=CampaignState.HasCheckpoint;
             ButtonAt(canvas,"CÓMO JUGAR",.075f,.177f,.30f,.067f,ShowControls);
+            ButtonAt(canvas,"SONIDO",.395f,.177f,.15f,.067f,ShowAudioSettings);
             ButtonAt(canvas,"SALIR",.075f,.097f,.30f,.067f,()=>Application.Quit());
             Label(canvas,"EXPLORACIÓN · ESPADA · ACERTIJOS",.63f,.24f,.32f,.06f,18,ivory,TextAnchor.MiddleCenter);
             Label(canvas,"LA ENTRADA\nLA CRIPTA\nEL SANTUARIO",.66f,.09f,.26f,.14f,21,gold,TextAnchor.MiddleCenter);
@@ -189,7 +190,8 @@ namespace ShadowDungeon.SprintDaniel
         public void ShowPause()
         {
             Modal("UN MOMENTO DE SILENCIO","La mazmorra puede esperar.\n\nWASD / flechas · moverte\nEspacio · espada     E · interactuar\nShift · esquiva     Tab · mapa",
-                new[]{"CONTINUAR","REINTENTAR ZONA","VOLVER AL MENÚ"},new Action[]{game.Resume,game.Retry,game.ReturnMenu});
+                new[]{"CONTINUAR","SONIDO","REINTENTAR ZONA","VOLVER AL MENÚ"},
+                new Action[]{game.Resume,ShowAudioSettings,game.Retry,game.ReturnMenu});
         }
         public void Lore(string text)
         {
@@ -218,12 +220,40 @@ namespace ShadowDungeon.SprintDaniel
         }
         public void ShowControls()
         {
-            Modal("CÓMO JUGAR","WASD / flechas: movimiento en cuatro direcciones.\nEspacio: espada. E: leer, empujar y abrir.\nShift: esquiva breve. Tab: mapa descubierto.\nEsc: pausa. R: reintentar después de caer.\n\nBusca pistas en los diarios. Las trampas avisan antes de activarse.",
+            Modal("CÓMO JUGAR","WASD / flechas: movimiento libre, también diagonal.\nEspacio: un golpe por cada pulsación, sin espera.\nE: leer, empujar y abrir. Shift: esquiva breve.\nTab: mapa. Esc: pausa. R: reintentar al caer.\n\nBusca pistas en los diarios. Las trampas avisan antes de activarse.",
                 new[]{"ENTENDIDO"},new Action[]{CloseDialog});
+        }
+        public void ShowAudioSettings()
+        {
+            bool inMenu=game.levelIndex<0;
+            Modal("MÚSICA Y EFECTOS","",new[]{"VOLVER"},new Action[]{()=>{ if(inMenu) HideModal(); else ShowPause(); }});
+            Label(modal.transform,"Ajusta el ambiente y los sonidos de la aventura.",.22f,.65f,.56f,.06f,20,ivory,TextAnchor.MiddleCenter);
+            AudioSlider("MÚSICA",.55f,game.Audio.MusicVolume,
+                value=>game.Audio.SetVolumes(value,game.Audio.SfxVolume));
+            AudioSlider("EFECTOS",.45f,game.Audio.SfxVolume,
+                value=>game.Audio.SetVolumes(game.Audio.MusicVolume,value));
+            ButtonAt(modal.transform,"PROBAR EFECTO",.34f,.245f,.32f,.066f,()=>game.Sound("desbloqueo"));
+        }
+        void AudioSlider(string title,float y,float initial,Action<float> changed)
+        {
+            Label(modal.transform,title,.24f,y-.015f,.16f,.065f,20,gold);
+            var percentage=Label(modal.transform,Mathf.RoundToInt(initial*100)+"%",.72f,y-.015f,.08f,.065f,19,ivory);
+            var area=Region(title,modal.transform,.40f,y,.29f,.04f);
+            Panel(area,"Fondo",0,.35f,1,.3f,new Color(.22f,.22f,.3f));
+            var fillArea=Region("Área",area,.015f,.35f,.97f,.3f);
+            var fillImage=Panel(fillArea,"Volumen",0,0,1,1,gold);
+            var handleArea=Region("Deslizador",area,.015f,0,.97f,1);
+            var handle=Panel(handleArea,"Control",0,.5f,0,0,ivory);
+            handle.rectTransform.sizeDelta=new Vector2(16,27); handle.rectTransform.pivot=new Vector2(.5f,.5f);
+            var slider=area.gameObject.AddComponent<Slider>();
+            slider.fillRect=fillImage.rectTransform; slider.handleRect=handle.rectTransform;
+            slider.targetGraphic=handle; slider.direction=Slider.Direction.LeftToRight;
+            slider.minValue=0; slider.maxValue=1; slider.value=initial;
+            slider.onValueChanged.AddListener(value=>{ changed(value); percentage.text=Mathf.RoundToInt(value*100)+"%"; });
         }
         public void ShowCredits()
         {
-            Modal("SHADOW DUNGEON","José Ángel Meraz Balderas · Tomas Eduardo Villegas Gomez\nOswaldo Nuñez Marrero · Daniel Eduardo Dominguez Montoya\nAlan Cruz Martinez\n\nGráficos: Dungeon Tale, de NullTale.\nSonidos y tipografía: Kenney (CC0).\nCampaña y desarrollo: equipo Shadow Dungeon.",
+            Modal("SHADOW DUNGEON","José Ángel Meraz Balderas · Tomas Eduardo Villegas Gomez\nOswaldo Nuñez Marrero · Daniel Eduardo Dominguez Montoya\nAlan Cruz Martinez\n\nArte: Dungeon Tale, de NullTale.\nFuente y efectos de la versión inicial: Kenney (CC0).\nEste sprint: música y efectos sintetizados originales.\nEquipo Shadow Dungeon.",
                 new[]{game.Status==CampaignStatus.Victory?"VOLVER AL MENÚ":"VOLVER"},new Action[]{()=>{ if(game.Status==CampaignStatus.Victory) game.ReturnMenu(); else CloseDialog(); }});
         }
         public void HideModal()

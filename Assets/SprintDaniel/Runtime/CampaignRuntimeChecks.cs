@@ -116,10 +116,37 @@ namespace ShadowDungeon.SprintDaniel
             InputSystem.QueueStateEvent(testKeyboard,new KeyboardState());
             yield return new WaitForSecondsRealtime(.1f);
         }
+        IEnumerator RapidPress(Key key)
+        {
+            InputSystem.QueueStateEvent(testKeyboard,new KeyboardState(key));
+            yield return new WaitForSecondsRealtime(.025f);
+            InputSystem.QueueStateEvent(testKeyboard,new KeyboardState());
+            yield return new WaitForSecondsRealtime(.025f);
+        }
+        IEnumerator CheckDiagonal(Key first,Key second,string description)
+        {
+            MovePlayer(LevelDesign.Center(Game.Design.Spawn));
+            InputSystem.QueueStateEvent(testKeyboard,new KeyboardState(first));
+            yield return new WaitForSecondsRealtime(.08f);
+            InputSystem.QueueStateEvent(testKeyboard,new KeyboardState(first,second));
+            yield return new WaitForSecondsRealtime(.16f);
+            Vector2 velocity=Game.Player.Body.linearVelocity;
+            Check(velocity.x>.5f&&velocity.y>.5f,description);
+            Check(Mathf.Abs(velocity.magnitude-3.8f)<.05f,"La diagonal mantiene la velocidad normal: "+description);
+            InputSystem.QueueStateEvent(testKeyboard,new KeyboardState());
+            yield return new WaitForSecondsRealtime(.08f);
+        }
         IEnumerator Run()
         {
             yield return new WaitForSecondsRealtime(1.5f);
             Check(SceneManager.GetActiveScene().name=="SD_Menu","El ejecutable comienza en el menú de campaña");
+            var audio=CampaignAudio.Instance;
+            Check(audio!=null&&audio.CurrentMusic=="menu"&&audio.MusicPlaying,"El menú reproduce su banda sonora");
+            Check(DungeonGame.Current.assets.music.Length==6,"Hay seis temas originales, incluida la segunda fase del jefe");
+            float musicVolume=audio.MusicVolume,sfxVolume=audio.SfxVolume;
+            audio.SetVolumes(.18f,.42f);
+            Check(Mathf.Abs(audio.MusicVolume-.18f)<.001f&&Mathf.Abs(audio.SfxVolume-.42f)<.001f,"Música y efectos tienen controles de volumen independientes");
+            audio.SetVolumes(musicVolume,sfxVolume);
             yield return Capture("00-menu");
             yield return Press(Key.Enter);
             yield return new WaitForSecondsRealtime(1);
@@ -127,6 +154,16 @@ namespace ShadowDungeon.SprintDaniel
             Check(SceneManager.GetActiveScene().name=="SD_Entrada","Enter activa Nueva aventura desde el menú");
             Check(Game.levelIndex==0&&Game.Player.Health==6,"La Entrada empieza con vida completa");
             Game.Automated=false; Game.Player.Automated=false;
+            Check(ReferenceEquals(audio,Game.Audio)&&audio.CurrentMusic=="entrada","La música cambia a Entrada sin duplicar el director de audio");
+            yield return CheckDiagonal(Key.W,Key.D,"W y después D");
+            yield return CheckDiagonal(Key.D,Key.W,"D y después W");
+            yield return CheckDiagonal(Key.UpArrow,Key.RightArrow,"Flechas arriba y derecha");
+            InputSystem.QueueStateEvent(testKeyboard,new KeyboardState(Key.W,Key.S,Key.A,Key.D));
+            yield return new WaitForSecondsRealtime(.12f);
+            Check(Game.Player.Body.linearVelocity.sqrMagnitude<.001f,"Las direcciones opuestas se cancelan");
+            InputSystem.QueueStateEvent(testKeyboard,new KeyboardState());
+            yield return new WaitForSecondsRealtime(.08f);
+            MovePlayer(LevelDesign.Center(Game.Design.Spawn));
             yield return Press(Key.Tab);
             Check(Game.UI.MapOpen,"Tab abre el mapa mediante Input System");
             yield return Press(Key.Escape);
@@ -145,15 +182,27 @@ namespace ShadowDungeon.SprintDaniel
             Check(Game.CanPlay&&!Game.UI.DialogOpen,"Escape cierra la lectura y devuelve el control");
             Game.Automated=true; Game.Player.Automated=true;
             Game.Pause(); Check(Time.timeScale==0&&Game.Status==CampaignStatus.Paused,"Pausa detiene el tiempo");
-            Game.Resume(); Check(Time.timeScale==1&&Game.CanPlay,"Continuar restaura la simulación");
+            Game.UI.ShowAudioSettings();
+            yield return null;
+            var sliders=FindObjectsByType<UnityEngine.UI.Slider>(FindObjectsSortMode.None);
+            var musicSlider=sliders.First(s=>s.name=="MÚSICA");
+            var effectsSlider=sliders.First(s=>s.name=="EFECTOS");
+            musicSlider.value=.23f; effectsSlider.value=.51f;
+            Check(Mathf.Abs(audio.MusicVolume-.23f)<.001f&&Mathf.Abs(audio.SfxVolume-.51f)<.001f,"Los deslizadores de sonido actualizan los volúmenes reales");
+            yield return Capture("01c-sonido");
+            musicSlider.value=musicVolume; effectsSlider.value=sfxVolume;
+            Game.UI.CloseDialog(); Check(Time.timeScale==1&&Game.CanPlay,"Cerrar los ajustes restaura la simulación");
             Game.UI.ToggleMap(); Check(Game.UI.MapOpen&&Time.timeScale==0,"El mapa se abre con la partida detenida");
             Game.UI.CloseDialog(); Check(Game.CanPlay&&!Game.UI.MapOpen,"Cerrar el mapa devuelve el control");
             int health=Game.Player.Health;
             Check(Game.Player.TakeHit(1,Game.Player.transform.position+Vector3.right),"El jugador recibe daño");
             Check(!Game.Player.TakeHit(1,Game.Player.transform.position+Vector3.right)&&Game.Player.Health==health-1,"La invulnerabilidad evita daño repetido");
+            int potionSounds=audio.Count("pocion");
+            Check(Feature(FeatureKind.Heal).Collect(Game.Player)&&audio.Count("pocion")==potionSounds+1,"Beber una poción restaura vida y reproduce su efecto propio");
             yield return new WaitForSeconds(1.1f); Game.Player.Heal(6);
             var enemy=Game.Enemies[0];
             enemy.enabled=false; enemy.Body.linearVelocity=Vector2.zero;
+            enemy.Body.constraints=RigidbodyConstraints2D.FreezeAll;
             MovePlayer((Vector2)enemy.transform.position+Vector2.up*1.2f);
             Game.Player.Automated=false;
             yield return Press(Key.S,.08f);
@@ -162,7 +211,8 @@ namespace ShadowDungeon.SprintDaniel
             Game.Player.Automated=true;
             Check(enemy.Health==before-2,"La espada alcanza a una Sombra en su zona de impacto");
             Game.Player.Attack();
-            Check(enemy.Health==before-2,"El enfriamiento impide ataques simultáneos");
+            Check(enemy.Health==before-4,"Otro golpe se ejecuta sin esperar el ataque anterior");
+            enemy.Body.constraints=RigidbodyConstraints2D.FreezeRotation;
             enemy.Body.linearVelocity=Vector2.zero; enemy.enabled=true;
             MovePlayer((Vector2)enemy.transform.position+Vector2.right*3);
             float distance=Vector2.Distance(Game.Player.transform.position,enemy.transform.position);
@@ -170,14 +220,32 @@ namespace ShadowDungeon.SprintDaniel
             Check(Vector2.Distance(Game.Player.transform.position,enemy.transform.position)<distance-.3f,"La Sombra persigue físicamente al jugador");
             FreezeEnemies(); MovePlayer(new Vector2(32.5f,10.5f));
             yield return Capture("02-entrada-galeria");
+            var dummy=new GameObject("Objetivo de comprobación").AddComponent<ShadowActor>();
+            dummy.transform.position=new Vector2(30.5f,12.5f);
+            dummy.Initialize(Game,Game.assets.Sprite("Char_Trader"),20);
+            dummy.enabled=false; dummy.Body.constraints=RigidbodyConstraints2D.FreezeAll;
+            MovePlayer((Vector2)dummy.transform.position+Vector2.up*1.2f);
+            Game.Player.Automated=false;
+            yield return Press(Key.S,.08f);
+            int strikes=Game.Player.AttackCount,swordSounds=audio.Count("espada");
+            yield return RapidPress(Key.Space);
+            yield return RapidPress(Key.Space);
+            yield return RapidPress(Key.Space);
+            Check(Game.Player.AttackCount==strikes+3,"Tres pulsaciones rápidas generan tres golpes");
+            Check(dummy.Health==14,"Cada golpe rápido causa daño, sin invulnerabilidad artificial del enemigo");
+            Check(audio.Count("espada")==swordSounds+3,"Cada pulsación rápida reproduce un nuevo sonido de espada");
+            Check(Game.Player.SwordVisible,"La última pulsación reinicia la animación de espada");
+            Game.Player.Automated=true; Destroy(dummy.gameObject);
             var keyDoor=Feature(FeatureKind.Door);
             keyDoor.Interact(Game.Player); Check(!keyDoor.Open,"La puerta no abre sin llave");
             Check(Feature(FeatureKind.Key).Collect(Game.Player),"La llave se recoge");
             keyDoor.Interact(Game.Player);
             Check(keyDoor.Open&&Game.Player.Keys==0,"La puerta consume la llave y retira el bloqueo");
+            Check(audio.Count("desbloqueo")>0,"Abrir una puerta reproduce el desbloqueo de piedra");
             Game.Travel(); yield return new WaitForSecondsRealtime(1.4f);
             Configure();
             Check(Game.levelIndex==1,"La salida de Entrada conduce a Cripta");
+            Check(ReferenceEquals(audio,Game.Audio)&&audio.CurrentMusic=="cripta","La Cripta reproduce su tema con continuidad entre escenas");
             Check(Game.Enemies.Any(e=>e.Fast)&&Game.Enemies.Any(e=>!e.Fast),"La Cripta contiene Sombras y Acechadores");
             FreezeEnemies(); MovePlayer(new Vector2(13.5f,25.5f));
             yield return Capture("03-cripta-contrapesos");
@@ -200,10 +268,12 @@ namespace ShadowDungeon.SprintDaniel
             Check(!Feature(FeatureKind.Crystal,1).Collect(Game.Player),"El segundo cristal permanece sellado con enemigos vivos");
             MovePlayer(new Vector2(55.5f,28.5f)); yield return Capture("05-cripta-claustro");
             foreach(var e in Game.Enemies.Where(e=>e.Encounter=="ambush")) e.TakeHit(100,Game.Player.transform.position);
+            Check(audio.Count("muerte_sombra")>0&&audio.Count("muerte_acechador")>0,"Los dos tipos de enemigos tienen efectos de muerte");
             Check(Feature(FeatureKind.Crystal,1).Collect(Game.Player)&&CampaignState.CrystalCount==2,"Vencer a los guardianes permite recuperar el segundo cristal");
             Game.Travel(); yield return new WaitForSecondsRealtime(1.4f);
             Configure(); FreezeEnemies();
             Check(Game.levelIndex==2,"La Cripta conduce al Santuario");
+            Check(audio.CurrentMusic=="santuario","El Santuario tiene su propia música");
             MovePlayer(new Vector2(14.5f,29.5f)); yield return Capture("06-santuario-runas");
             Check(!Game.ActivateRune(Feature(FeatureKind.Rune,2))&&Game.RuneProgress==0,"Una secuencia incorrecta reinicia las runas");
             Check(!Feature(FeatureKind.Door,-1,"runes").Open,"El sello de runas comienza cerrado");
@@ -226,6 +296,7 @@ namespace ShadowDungeon.SprintDaniel
             MovePlayer(new Vector2(43.5f,48.5f));
             yield return new WaitForSeconds(2);
             Check(Game.Boss.Active,"Entrar en la arena despierta al Custodio");
+            Check(audio.CurrentMusic=="boss","El combate del Custodio cambia a música de batalla");
             Check(!Feature(FeatureKind.Door,-1,"crystals").Open,"La arena se cierra durante el combate");
             yield return Capture("08-custodio-mandoble");
             MovePlayer(new Vector2(33.5f,59.5f));
@@ -233,8 +304,10 @@ namespace ShadowDungeon.SprintDaniel
             Check(Game.Boss.CompletedAttacks>=2,"El Custodio ejecuta mandoble y ondas del sello");
             Check(Game.Boss.TakeHit(20,Game.Player.transform.position)&&Game.Boss.Enraged,"El Custodio cambia de fase al perder la mitad de su vida");
             yield return new WaitForSeconds(.2f);
+            Check(audio.CurrentMusic=="boss_enraged","La segunda fase del jefe intensifica la banda sonora");
             Game.Boss.TakeHit(100,Game.Player.transform.position);
             Check(Game.Status==CampaignStatus.Victory,"Vencer al jefe con tres cristales completa la aventura");
+            Check(audio.Count("muerte_custodio")>0&&audio.Count("victoria")>0,"La muerte del Custodio y la victoria tienen efectos de cierre");
             yield return Capture("09-final");
         }
     }

@@ -402,15 +402,15 @@ MonoBehaviour:
     controller: {fileID: 471777451815714848, guid: 59b073febc42ec44aafa6820848164f4, type: 3}
   sounds:
   - name: dano
-    clip: {fileID: 8300000, guid: 0790637261572334d9488355b5d6dea4, type: 3}
+    clip: {fileID: 8300000, guid: 2133543d1f4647d4fbc0e3e87028d40b, type: 3}
   - name: derrota
-    clip: {fileID: 8300000, guid: a98ac91466ce6344c8b19ef1447dac67, type: 3}
+    clip: {fileID: 8300000, guid: 4103dbc35bdde924dbfb5f5b1b85619b, type: 3}
   - name: espada
     clip: {fileID: 8300000, guid: 5dfb455bbd31e4b459869066598de188, type: 3}
   - name: golpe
     clip: {fileID: 8300000, guid: 7d74f62ec2434744ba8eed2211c2de87, type: 3}
   - name: llave
-    clip: {fileID: 8300000, guid: 262aeef72c6280e4c8b782f90ccf0974, type: 3}
+    clip: {fileID: 8300000, guid: 4a517a8a24189c0408ceb57a623841f4, type: 3}
   - name: puerta_abrir
     clip: {fileID: 8300000, guid: 45dc2a2da0a5263469cd7f2ba0e8d945, type: 3}
   - name: puerta_cerrada
@@ -418,7 +418,80 @@ MonoBehaviour:
   - name: sombra_desaparece
     clip: {fileID: 8300000, guid: 9814d33610911dd47ab637512ae0f655, type: 3}
   - name: victoria
-    clip: {fileID: 8300000, guid: c9f926931a1615642bddb83158d4442a, type: 3}
+    clip: {fileID: 8300000, guid: eccb9ab58ceb95b42bf31e25d4ada421, type: 3}
+  - name: acertijo
+    clip: {fileID: 8300000, guid: 40a81e4175e320f449b871942722da25, type: 3}
+  - name: aviso_acechador
+    clip: {fileID: 8300000, guid: f28aa4f3bf5e4834eb2efe25a33ff033, type: 3}
+  - name: aviso_custodio
+    clip: {fileID: 8300000, guid: 7cb60c7301986244aa3e225b8bdf108d, type: 3}
+  - name: cerrada
+    clip: {fileID: 8300000, guid: 295ed10a743be5d449dd737bb67180d1, type: 3}
+  - name: cofre
+    clip: {fileID: 8300000, guid: a40ccb1d2b84c3c4990bbe2726345a67, type: 3}
+  - name: cristal
+    clip: {fileID: 8300000, guid: 9a2da8c572064a248bdc7e2912af8184, type: 3}
+  - name: desbloqueo
+    clip: {fileID: 8300000, guid: e9e024d1c00384344b4df6628a7803a8, type: 3}
+  - name: espada_1
+    clip: {fileID: 8300000, guid: fe907190b1325564aa3cadae07c9dbbe, type: 3}
+  - name: espada_2
+    clip: {fileID: 8300000, guid: 2bba8871c4b4fe54688a43375f1ab019, type: 3}
+  - name: espada_3
+    clip: {fileID: 8300000, guid: 4e56091dbd9feeb418e2bec8b0bc9ce2, type: 3}
+  - name: esquiva
+    clip: {fileID: 8300000, guid: 360987c23aa9ec847b8f3184a17c4bc6, type: 3}
+  - name: impacto_1
+    clip: {fileID: 8300000, guid: 1831f1cedd625464a9d286bcff31479b, type: 3}
+  - name: impacto_2
+    clip: {fileID: 8300000, guid: 8e50a1c09dae0ff45b2284f52bce9c0f, type: 3}
+  - name: impacto_metal
+    clip: {fileID: 8300000, guid: c57093fb821aede43ac09bcccbfe3f83, type: 3}
+  - name: mandoble
+    clip: {fileID: 8300000, guid: ed47958ba2e48074c88c7dfcf86a2603, type: 3}
+  - name: muerte_acechador
+    clip: {fileID: 8300000, guid: dd85d77c34a18814faebdb6cc48f8f8c, type: 3}
+  - name: muerte_custodio
+    clip: {fileID: 8300000, guid: f5f4c2175ba3d6046922ae76de007505, type: 3}
+  - name: muerte_sombra
+    clip: {fileID: 8300000, guid: 5fb928e7e99dae042a57c471189f5814, type: 3}
+  - name: onda_sello
+    clip: {fileID: 8300000, guid: a55bedaddbd7df14cbd48fe8217e2909, type: 3}
+  - name: pagina
+    clip: {fileID: 8300000, guid: bb67fe42984ac034f8e5b521271eb3d6, type: 3}
+  - name: piedra
+    clip: {fileID: 8300000, guid: a004818d030154440a85e8b348517284, type: 3}
+  - name: placa
+    clip: {fileID: 8300000, guid: 3d13854634e889248aa9ca929a8ab200, type: 3}
+  - name: pocion
+    clip: {fileID: 8300000, guid: b4b51986b19e494469a11733cdb552aa, type: 3}
+  - name: portal
+    clip: {fileID: 8300000, guid: 2bfb1a74a7378354c9d880800e50b2f3, type: 3}
+  - name: runa_1
+    clip: {fileID: 8300000, guid: ee35fa0f92f879e41b3cb3bdf377aa1f, type: 3}
+  - name: runa_2
+    clip: {fileID: 8300000, guid: 17ebde6e40b28d04bb523a8d8c26aec3, type: 3}
+  - name: runa_3
+    clip: {fileID: 8300000, guid: 2e75410e83b452045836d616fbc6f2e1, type: 3}
+  - name: runa_error
+    clip: {fileID: 8300000, guid: dfd35e0364e91af4f9a7e00fe2a0390f, type: 3}
+  - name: santuario
+    clip: {fileID: 8300000, guid: d3124ec0684007b4288b2c5f07853319, type: 3}
+  - name: ui_confirm
+    clip: {fileID: 8300000, guid: 378c7178fa639a64c812513a8b4d6bd6, type: 3}
+  music:
+  - name: boss
+    clip: {fileID: 8300000, guid: cdb95a82b86cb8c44b7d0be681cbafd1, type: 3}
+  - name: boss_enraged
+    clip: {fileID: 8300000, guid: 2be417ab7c4fee540b1d889eb1945ca6, type: 3}
+  - name: cripta
+    clip: {fileID: 8300000, guid: 8773427f23079f34b8376c2f10489923, type: 3}
+  - name: entrada
+    clip: {fileID: 8300000, guid: 28d43929f26624943ac62bb9ab4acd2c, type: 3}
+  - name: menu
+    clip: {fileID: 8300000, guid: 0f6e01a2807366d4b85096815e90c6dc, type: 3}
+  - name: santuario
+    clip: {fileID: 8300000, guid: 4e4c55468c7571d44920db323cf68061, type: 3}
   floorDirt: {fileID: 11400000, guid: 182ebfcecc3105a4bb80a67f4c29c05c, type: 2}
   floorMetal: {fileID: 11400000, guid: 1d8a7e3fa9d76e2428cd01c9c6ce8743, type: 2}
   floorRed: {fileID: 11400000, guid: 1a62e67d8bb6b1a4d92c39a28e13578a, type: 2}

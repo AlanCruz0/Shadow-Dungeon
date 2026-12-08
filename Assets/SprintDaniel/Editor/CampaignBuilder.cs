@@ -24,6 +24,7 @@ namespace ShadowDungeon.SprintDaniel.Editor
             if(!Application.isBatchMode&&!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
             Directory.CreateDirectory(Root+"/Resources"); Directory.CreateDirectory(Root+"/Scenes");
             Directory.CreateDirectory("Logs"); AssetDatabase.Refresh();
+            ConfigureAudioImports();
             var data=AssetDatabase.LoadAssetAtPath<CampaignAssets>(ResourcePath);
             if(data==null) { data=ScriptableObject.CreateInstance<CampaignAssets>(); AssetDatabase.CreateAsset(data,ResourcePath); }
             var sprites=new List<CampaignAssets.SpriteEntry>();
@@ -38,8 +39,10 @@ namespace ShadowDungeon.SprintDaniel.Editor
                 animations.Add(new CampaignAssets.AnimationEntry { name=name,controller=all.OfType<RuntimeAnimatorController>().FirstOrDefault() });
             }
             data.sprites=sprites.ToArray(); data.animations=animations.ToArray();
-            data.sounds=Directory.GetFiles("Assets/Audio","*.ogg").Select(path=>new CampaignAssets.SoundEntry
-                { name=Path.GetFileNameWithoutExtension(path),clip=AssetDatabase.LoadAssetAtPath<AudioClip>(path.Replace('\\','/')) }).ToArray();
+            data.sounds=Directory.GetFiles("Assets/Audio","*.ogg")
+                .Concat(Directory.GetFiles(Root+"/Audio/SFX","*.wav"))
+                .Select(AudioEntry).GroupBy(entry=>entry.name).Select(group=>group.Last()).ToArray();
+            data.music=Directory.GetFiles(Root+"/Audio/Music","*.wav").OrderBy(path=>path).Select(AudioEntry).ToArray();
             data.font=AssetDatabase.LoadAssetAtPath<Font>("Assets/Fuentes/KenneyMiniSquare.ttf");
             data.floorDirt=AssetDatabase.LoadAssetAtPath<UnityEngine.Tilemaps.TileBase>(Pack+"Tiles/Floor Dirt.asset");
             data.floorMetal=AssetDatabase.LoadAssetAtPath<UnityEngine.Tilemaps.TileBase>(Pack+"Tiles/Floor Metal.asset");
@@ -72,7 +75,7 @@ namespace ShadowDungeon.SprintDaniel.Editor
             EditorBuildSettings.scenes=scenes.ToArray();
             PlayerSettings.productName="Shadow Dungeon";
             PlayerSettings.companyName="Shadow Dungeon Team";
-            PlayerSettings.bundleVersion="1.0.0-daniel";
+            PlayerSettings.bundleVersion="1.1.0-daniel";
             PlayerSettings.defaultScreenWidth=1280; PlayerSettings.defaultScreenHeight=720;
             PlayerSettings.fullScreenMode=FullScreenMode.Windowed;
             PlayerSettings.resizableWindow=true; PlayerSettings.runInBackground=false;
@@ -81,6 +84,26 @@ namespace ShadowDungeon.SprintDaniel.Editor
             ValidateCampaign();
             EditorSceneManager.OpenScene(Root+"/Scenes/SD_Menu.unity");
             Debug.Log("SPRINT_DANIEL_BUILD_SCENES_PASS: cuatro escenas nuevas; escenas originales conservadas.");
+        }
+        static CampaignAssets.SoundEntry AudioEntry(string path)
+        {
+            return new CampaignAssets.SoundEntry { name=Path.GetFileNameWithoutExtension(path),
+                clip=AssetDatabase.LoadAssetAtPath<AudioClip>(path.Replace('\\','/')) };
+        }
+        static void ConfigureAudioImports()
+        {
+            foreach(var path in Directory.GetFiles(Root+"/Audio","*.wav",SearchOption.AllDirectories))
+            {
+                var importer=AssetImporter.GetAtPath(path.Replace('\\','/')) as AudioImporter;
+                if(importer==null) throw new InvalidOperationException("No se puede importar el audio: "+path);
+                bool music=path.Replace('\\','/').Contains("/Music/");
+                var settings=importer.defaultSampleSettings;
+                var load=music?AudioClipLoadType.Streaming:AudioClipLoadType.DecompressOnLoad;
+                var format=music?AudioCompressionFormat.Vorbis:AudioCompressionFormat.PCM;
+                if(settings.loadType==load&&settings.compressionFormat==format) continue;
+                settings.loadType=load; settings.compressionFormat=format; settings.quality=.75f;
+                importer.defaultSampleSettings=settings; importer.SaveAndReimport();
+            }
         }
 
         [MenuItem("Shadow Dungeon/Sprint Daniel/Validar diseño y progresión")]

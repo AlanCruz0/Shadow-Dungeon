@@ -31,7 +31,7 @@ namespace ShadowDungeon.SprintDaniel
         public bool Automated;
         public bool Initialized { get; private set; }
         Camera gameCamera;
-        AudioSource audioSource, ambience;
+        public CampaignAudio Audio { get; private set; }
         readonly HashSet<Vector2Int> obstacles=new HashSet<Vector2Int>();
         readonly List<Light2D> torches=new List<Light2D>();
         Rect worldBounds;
@@ -45,7 +45,8 @@ namespace ShadowDungeon.SprintDaniel
             Initialized=true; Current=this; Time.timeScale=1;
             if(assets==null) throw new InvalidOperationException("La escena no tiene recursos de campaña.");
             Design=LevelDesign.Create(levelIndex<0?2:levelIndex);
-            audioSource=gameObject.AddComponent<AudioSource>(); audioSource.playOnAwake=false; audioSource.volume=.65f;
+            Audio=CampaignAudio.Ensure(assets);
+            Audio.SetMusic(levelIndex<0?"menu":new[]{"entrada","cripta","santuario"}[levelIndex]);
             gameCamera=new GameObject("Cámara de campaña",typeof(Camera),typeof(AudioListener)).GetComponent<Camera>();
             gameCamera.tag="MainCamera"; gameCamera.orthographic=true; gameCamera.orthographicSize=7.3f;
             gameCamera.backgroundColor=new Color(.035f,.035f,.065f);
@@ -73,7 +74,6 @@ namespace ShadowDungeon.SprintDaniel
                 SnapCamera();
                 Toast(Design.Opening,7);
             }
-            CreateAmbience();
         }
         void BuildWorld()
         {
@@ -268,7 +268,7 @@ namespace ShadowDungeon.SprintDaniel
             {
                 WeightSolved=true;
                 foreach(var f in Features) if(f.Plan.Kind==FeatureKind.Door&&f.Plan.Id=="weights") f.OpenDoor();
-                Toast("CONTRAPESOS RESUELTOS · el relicario se abre.",4);
+                Sound("acertijo"); Toast("CONTRAPESOS RESUELTOS · el relicario se abre.",4);
             }
         }
         public void ResetWeights()
@@ -282,14 +282,14 @@ namespace ShadowDungeon.SprintDaniel
             if(rune.Plan.Value!=RuneProgress)
             {
                 RuneProgress=0; foreach(var f in Features) if(f.Plan.Kind==FeatureKind.Rune) f.SetRune(false);
-                Sound("puerta_cerrada"); Toast("La memoria se apaga. Relee la inscripción.",3); return false;
+                Sound("runa_error"); Toast("La memoria se apaga. Relee la inscripción.",3); return false;
             }
-            rune.SetRune(true); RuneProgress++; Sound("llave");
+            rune.SetRune(true); RuneProgress++; Sound("runa_"+RuneProgress);
             if(RuneProgress==3)
             {
                 RuneSolved=true;
                 foreach(var f in Features) if(f.Plan.Kind==FeatureKind.Door&&f.Plan.Id=="runes") f.OpenDoor();
-                Toast("MEMORIA RESTAURADA · el último cristal te espera.",4);
+                Sound("acertijo"); Toast("MEMORIA RESTAURADA · el último cristal te espera.",4);
             }
             else Toast("Una runa responde · "+RuneProgress+" / 3",2);
             return true;
@@ -308,6 +308,7 @@ namespace ShadowDungeon.SprintDaniel
         }
         public void StartBossFight()
         {
+            Audio.SetMusic("boss",.9f);
             foreach(var f in Features) if(f.Plan.Kind==FeatureKind.Door&&f.Plan.Id=="crystals") f.CloseDoor();
             Toast("EL CUSTODIO · guardián del último juramento",4);
             UI.ShowBoss();
@@ -315,6 +316,7 @@ namespace ShadowDungeon.SprintDaniel
         public bool FinishCampaign()
         {
             if(!CampaignState.AllCrystals||Boss==null||!Boss.Dead) return false;
+            Sound("victoria"); Audio.SetMusic("santuario",2f);
             Status=CampaignStatus.Victory; Time.timeScale=0; UI.ShowVictory(); return true;
         }
         public void Defeat() { Status=CampaignStatus.Defeated; Time.timeScale=0; Sound("derrota"); UI.ShowDefeat(); }
@@ -342,11 +344,11 @@ namespace ShadowDungeon.SprintDaniel
         }
         IEnumerator Transition()
         {
-            Sound("puerta_abrir"); yield return UI.FadeOut(.55f);
+            Sound("portal"); yield return UI.FadeOut(.55f);
             CampaignState.SaveLevel(levelIndex+1); LoadLevel(levelIndex+1);
         }
         public void Toast(string text,float seconds=3) { if(UI!=null) UI.Toast(text,seconds); }
-        public void Sound(string name) { var clip=assets.Sound(name); if(clip!=null&&audioSource!=null) audioSource.PlayOneShot(clip); }
+        public void Sound(string name) { if(Audio!=null) Audio.Play(name); }
         public void Shake(float amount) { shakeUntil=Time.unscaledTime+.22f; shakeStrength=amount; }
         public GameObject SpriteObject(string title,Sprite sprite,Vector2 position,int order)
         {
@@ -401,19 +403,6 @@ namespace ShadowDungeon.SprintDaniel
             var shape=ps.shape; shape.enabled=false;
             var renderer=ps.GetComponent<ParticleSystemRenderer>(); renderer.sharedMaterial=assets.particleMaterial; renderer.sortingOrder=16;
             ps.Emit(count); Destroy(obj,1.2f);
-        }
-        void CreateAmbience()
-        {
-            const int sampleRate=22050; const int seconds=8;
-            var samples=new float[sampleRate*seconds]; float root=levelIndex<0?55:levelIndex==0?65.406f:levelIndex==1?49:55;
-            for(int i=0;i<samples.Length;i++)
-            {
-                float t=(float)i/sampleRate;
-                float envelope=Mathf.Pow(Mathf.Sin(Mathf.PI*t/seconds),2);
-                samples[i]=(Mathf.Sin(2*Mathf.PI*root*t)*.3f+Mathf.Sin(2*Mathf.PI*root*1.5f*t)*.15f+Mathf.Sin(2*Mathf.PI*root*2*t)*.08f)*envelope;
-            }
-            var clip=AudioClip.Create("Ambiente del sello",samples.Length,1,sampleRate,false); clip.SetData(samples,0);
-            ambience=gameObject.AddComponent<AudioSource>(); ambience.clip=clip; ambience.loop=true; ambience.volume=.075f; ambience.Play();
         }
     }
 }
