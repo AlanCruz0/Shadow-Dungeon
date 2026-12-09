@@ -85,6 +85,7 @@ namespace ShadowDungeon.SprintDaniel
         {
             Check(Game!=null&&Game.Initialized,"La escena "+SceneManager.GetActiveScene().name+" se inicializa");
             Game.Automated=true; Game.Player.Automated=true;
+            Game.UI.Prompt("");
         }
         void FreezeEnemies()
         {
@@ -99,6 +100,13 @@ namespace ShadowDungeon.SprintDaniel
         {
             if(!capture) yield break;
             yield return new WaitForSecondsRealtime(.8f);
+            yield return new WaitForEndOfFrame();
+            ScreenCapture.CaptureScreenshot(Path.Combine(output,name+".png"));
+            yield return new WaitForSecondsRealtime(.25f);
+        }
+        IEnumerator CaptureFrame(string name)
+        {
+            if(!capture) yield break;
             yield return new WaitForEndOfFrame();
             ScreenCapture.CaptureScreenshot(Path.Combine(output,name+".png"));
             yield return new WaitForSecondsRealtime(.25f);
@@ -151,6 +159,8 @@ namespace ShadowDungeon.SprintDaniel
             yield return Press(Key.Enter);
             yield return new WaitForSecondsRealtime(1);
             Configure(); yield return Capture("01-entrada");
+            Check(Game.Design.Rooms.Count==9&&Game.Enemies.Count>=12,"La Entrada ampliada tiene nueve salas y más encuentros");
+            Check(Game.UI.PromptHasBackdrop,"Las instrucciones contextuales tienen un recuadro opaco");
             Check(SceneManager.GetActiveScene().name=="SD_Entrada","Enter activa Nueva aventura desde el menú");
             Check(Game.levelIndex==0&&Game.Player.Health==6,"La Entrada empieza con vida completa");
             Game.Automated=false; Game.Player.Automated=false;
@@ -235,7 +245,55 @@ namespace ShadowDungeon.SprintDaniel
             Check(dummy.Health==14,"Cada golpe rápido causa daño, sin invulnerabilidad artificial del enemigo");
             Check(audio.Count("espada")==swordSounds+3,"Cada pulsación rápida reproduce un nuevo sonido de espada");
             Check(Game.Player.SwordVisible,"La última pulsación reinicia la animación de espada");
+            yield return CaptureFrame("02c-estela-espada");
             Game.Player.Automated=true; Destroy(dummy.gameObject);
+            Check(Game.Effects.Slashes>=strikes+3,"Los golpes producen estelas de ataque visibles");
+            var urn=Feature(FeatureKind.Urn);
+            MovePlayer((Vector2)urn.transform.position+Vector2.down*1.2f);
+            Game.Player.Automated=false; yield return Press(Key.W,.08f); yield return Press(Key.Space);
+            Game.Player.Automated=true;
+            Check(urn.Collected,"La espada rompe vasijas reales del escenario");
+            var faros=Game.Features.Where(f=>f.Plan.Kind==FeatureKind.Brazier).ToArray();
+            var faroDoor=Feature(FeatureKind.Door,-1,"lanterns");
+            Check(!faroDoor.Open&&Game.FindPath(LevelDesign.Center(Game.Design.Spawn),Feature(FeatureKind.Key).transform.position).Count==0,"La bóveda de la llave queda protegida por los faros");
+            faros[0].Interact(Game.Player); Check(!faroDoor.Open,"Un solo faro no abre la bóveda");
+            faros[1].Interact(Game.Player);
+            Check(faroDoor.Open&&Game.FindPath(LevelDesign.Center(Game.Design.Spawn),Feature(FeatureKind.Key).transform.position).Count>0,"Los dos faros abren una ruta física hasta la llave");
+            MovePlayer(new Vector2(39.5f,49.5f)); yield return Capture("02b-taller-faros");
+            var watcher=Game.Enemies.First(e=>e!=null&&e.Role==EnemyRole.Watcher);
+            MovePlayer((Vector2)watcher.transform.position+Vector2.left*4.8f);
+            watcher.enabled=true;
+            yield return new WaitForSeconds(.2f);
+            Check(watcher.WindingUp,"El Vigía anuncia su disparo antes de atacar");
+            MovePlayer(Game.Player.Body.position+Vector2.down*2.5f);
+            yield return new WaitForSeconds(.95f);
+            Check(watcher.ShotsFired>0,"El Vigía dispara un proyectil después del aviso");
+            watcher.enabled=false; watcher.Body.linearVelocity=Vector2.zero;
+            var attackers=new List<ShadowActor>();
+            MovePlayer(new Vector2(36.5f,51.5f));
+            foreach(var cell in new[]{new Vector2Int(41,51),new Vector2Int(40,54),new Vector2Int(42,54)})
+            {
+                var subject=new GameObject("Vigía de prueba de concurrencia").AddComponent<ShadowActor>();
+                subject.transform.position=LevelDesign.Center(cell);
+                subject.Configure(Game,new EnemyPlan(cell.x,cell.y,false,Vector2.zero){Role=EnemyRole.Watcher}); attackers.Add(subject);
+            }
+            int peak=0; bool bounded=true;
+            for(float elapsed=0;elapsed<4.4f;elapsed+=.08f)
+            {
+                peak=Mathf.Max(peak,Game.ActiveEnemyAttacks); bounded&=Game.ActiveEnemyAttacks<=2;
+                Game.Player.Heal(6); yield return new WaitForSeconds(.08f);
+            }
+            Check(bounded&&peak==2,"Tres Vigías próximos respetan el límite real de dos ataques simultáneos en Entrada");
+            foreach(var subject in attackers) Destroy(subject.gameObject);
+            yield return null;
+            Check(Game.ActiveEnemyAttacks==0,"Al retirar enemigos se liberan sus turnos de ataque");
+            Check(Game.Enemies.Any(e=>e!=null&&e.Role==EnemyRole.Sentinel),"Hay Centinelas con martillo y recuperación");
+            var shrine=Feature(FeatureKind.Shrine);
+            Game.Player.TakeHit(1,Game.Player.Body.position+Vector2.right);
+            shrine.Interact(Game.Player);
+            Check(shrine.Activated&&!shrine.Interactive&&Game.Player.Health==Game.Player.MaxHealth,"El manantial cura y consume su único uso");
+            int relics=CampaignState.Relics;
+            Check(Feature(FeatureKind.Relic).Collect(Game.Player)&&CampaignState.Relics==relics+1,"Explorar permite recuperar recuerdos opcionales");
             var keyDoor=Feature(FeatureKind.Door);
             keyDoor.Interact(Game.Player); Check(!keyDoor.Open,"La puerta no abre sin llave");
             Check(Feature(FeatureKind.Key).Collect(Game.Player),"La llave se recoge");
@@ -245,6 +303,7 @@ namespace ShadowDungeon.SprintDaniel
             Game.Travel(); yield return new WaitForSecondsRealtime(1.4f);
             Configure();
             Check(Game.levelIndex==1,"La salida de Entrada conduce a Cripta");
+            Check(Game.Design.Rooms.Count==10&&Game.Enemies.Count>=15,"La Cripta ampliada contiene diez salas y encuentros variados");
             Check(ReferenceEquals(audio,Game.Audio)&&audio.CurrentMusic=="cripta","La Cripta reproduce su tema con continuidad entre escenas");
             Check(Game.Enemies.Any(e=>e.Fast)&&Game.Enemies.Any(e=>!e.Fast),"La Cripta contiene Sombras y Acechadores");
             FreezeEnemies(); MovePlayer(new Vector2(13.5f,25.5f));
@@ -270,9 +329,22 @@ namespace ShadowDungeon.SprintDaniel
             foreach(var e in Game.Enemies.Where(e=>e.Encounter=="ambush")) e.TakeHit(100,Game.Player.transform.position);
             Check(audio.Count("muerte_sombra")>0&&audio.Count("muerte_acechador")>0,"Los dos tipos de enemigos tienen efectos de muerte");
             Check(Feature(FeatureKind.Crystal,1).Collect(Game.Player)&&CampaignState.CrystalCount==2,"Vencer a los guardianes permite recuperar el segundo cristal");
+            var valves=Game.Features.Where(f=>f.Plan.Kind==FeatureKind.Valve).ToArray();
+            var bridge=Feature(FeatureKind.Door,-1,"aqueduct");
+            valves[0].Interact(Game.Player); Check(!bridge.Open,"Una sola válvula mantiene cerrado el acueducto");
+            valves[1].Interact(Game.Player);
+            Check(bridge.Open&&Game.FindPath(new Vector2(82.5f,34.5f),Feature(FeatureKind.Exit).transform.position).Count>0,"Las dos válvulas permiten cruzar hasta el nuevo campanario");
+            yield return null;
+            Check(Game.UI.ObjectiveText.Contains("campanario"),"El objetivo del HUD cambia al reunir los cristales y abrir el acueducto");
+            MovePlayer(new Vector2(82.5f,46.5f)); yield return Capture("05b-acueducto");
+            var jet=Feature(FeatureKind.FlameJet);
+            bool hot=false,cool=false;
+            for(float elapsed=0;elapsed<5;elapsed+=.1f) { hot|=jet.HazardActive; cool|=!jet.HazardActive; yield return new WaitForSeconds(.1f); }
+            Check(hot&&cool,"Las brasas alternan peligro y ventanas seguras");
             Game.Travel(); yield return new WaitForSecondsRealtime(1.4f);
             Configure(); FreezeEnemies();
             Check(Game.levelIndex==2,"La Cripta conduce al Santuario");
+            Check(Game.Design.Rooms.Count==9&&Game.Enemies.Count>=12,"El Santuario ampliado contiene nueve salas y nuevas rutas");
             Check(audio.CurrentMusic=="santuario","El Santuario tiene su propia música");
             MovePlayer(new Vector2(14.5f,29.5f)); yield return Capture("06-santuario-runas");
             Check(!Game.ActivateRune(Feature(FeatureKind.Rune,2))&&Game.RuneProgress==0,"Una secuencia incorrecta reinicia las runas");
@@ -282,6 +354,13 @@ namespace ShadowDungeon.SprintDaniel
             Feature(FeatureKind.Door,-1,"crystals").Interact(Game.Player);
             Check(!Feature(FeatureKind.Door,-1,"crystals").Open,"La arena requiere los tres cristales");
             Check(!Game.FinishCampaign(),"La victoria exige cristales y Custodio derrotado");
+            var astros=Game.Features.Where(f=>f.Plan.Kind==FeatureKind.Brazier).ToArray();
+            astros[0].Interact(Game.Player); Check(!Feature(FeatureKind.Door,-1,"astral").Open,"El observatorio exige ambos sellos astrales");
+            astros[1].Interact(Game.Player); Check(Feature(FeatureKind.Door,-1,"astral").Open,"Los dos sellos astrales abren el observatorio");
+            Check(!Feature(FeatureKind.Crystal,2).Collect(Game.Player),"Los guardianes del observatorio protegen el último cristal");
+            foreach(var e in Game.Enemies.Where(e=>e.Encounter=="observatory")) e.TakeHit(100,Game.Player.transform.position);
+            Check(Feature(FeatureKind.Door,-1,"observatory").Open,"Liberar el observatorio abre el atajo de regreso");
+            MovePlayer(new Vector2(88.5f,31.5f)); yield return Capture("06b-observatorio");
             Check(Feature(FeatureKind.Crystal,2).Collect(Game.Player)&&CampaignState.AllCrystals,"Los tres cristales se conservan durante la campaña");
             Feature(FeatureKind.Checkpoint).Interact(Game.Player);
             Check(CampaignState.BossCheckpoint,"El santuario registra el punto de reintento del jefe");
@@ -300,11 +379,24 @@ namespace ShadowDungeon.SprintDaniel
             Check(!Feature(FeatureKind.Door,-1,"crystals").Open,"La arena se cierra durante el combate");
             yield return Capture("08-custodio-mandoble");
             MovePlayer(new Vector2(33.5f,59.5f));
-            yield return new WaitForSeconds(5.7f);
-            Check(Game.Boss.CompletedAttacks>=2,"El Custodio ejecuta mandoble y ondas del sello");
-            Check(Game.Boss.TakeHit(20,Game.Player.transform.position)&&Game.Boss.Enraged,"El Custodio cambia de fase al perder la mitad de su vida");
+            for(float elapsed=0;elapsed<20&&Game.Boss.PatternMask!=15;elapsed+=.2f) { Game.Player.Heal(6); yield return new WaitForSeconds(.2f); }
+            Check(Game.Boss.PatternMask==15,"El Custodio ejecuta mandoble, ondas, embestida y lluvia astral");
+            Check(Game.Boss.TakeHit(26,Game.Player.transform.position)&&Game.Boss.Enraged,"El Custodio entra en su segunda fase al perder un tercio de vida");
             yield return new WaitForSeconds(.2f);
             Check(audio.CurrentMusic=="boss_enraged","La segunda fase del jefe intensifica la banda sonora");
+            Check(Game.Boss.Guarded&&Game.Features.Count(f=>f.WardActive)==2,"La segunda fase despierta dos sellos destructibles");
+            yield return CaptureFrame("08c-custodio-sellos");
+            int guardedHealth=Game.Boss.Health;
+            Game.Boss.TakeHit(2,Game.Player.Body.position);
+            Check(Game.Boss.Health==guardedHealth-1,"Los sellos reducen el daño sin bloquear los golpes por pulsación");
+            foreach(var ward in Game.Features.Where(f=>f.Plan.Kind==FeatureKind.Ward)) { ward.Strike(); ward.Strike(); ward.Strike(); }
+            Check(!Game.Boss.Guarded,"Romper ambos sellos retira la armadura del jefe");
+            Game.Boss.TakeHit(22,Game.Player.Body.position);
+            Check(Game.Boss.Phase==3,"El último tercio activa la tercera fase");
+            int completed=Game.Boss.CompletedAttacks;
+            for(float elapsed=0;elapsed<20&&Game.Boss.CompletedAttacks<completed+4;elapsed+=.2f) { Game.Player.Heal(6); yield return new WaitForSeconds(.2f); }
+            Check(Game.Boss.CompletedAttacks>=completed+4,"La tercera fase conserva recuperación y completa sus cuatro dinámicas");
+            yield return Capture("08b-custodio-fase-tres");
             Game.Boss.TakeHit(100,Game.Player.transform.position);
             Check(Game.Status==CampaignStatus.Victory,"Vencer al jefe con tres cristales completa la aventura");
             Check(audio.Count("muerte_custodio")>0&&audio.Count("victoria")>0,"La muerte del Custodio y la victoria tienen efectos de cierre");

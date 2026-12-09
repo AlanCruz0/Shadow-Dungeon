@@ -11,8 +11,9 @@ namespace ShadowDungeon.SprintDaniel
     {
         DungeonGame game;
         Transform canvas;
-        GameObject modal,fullMap,toastPanel,bossPanel;
-        Text prompt,toast,room,objective,counters,dodge,bossIntent;
+        GameObject modal,fullMap,toastPanel,bossPanel,promptPanel,intentPanel;
+        Text prompt,toast,room,objective,counters,dodge,bossIntent,bossName;
+        public string ObjectiveText { get { return objective!=null?objective.text:""; } }
         Image[] hearts;
         Image bossFill,fade;
         RawImage smallMap;
@@ -98,21 +99,27 @@ namespace ShadowDungeon.SprintDaniel
             counters=Label(canvas,"",.025f,.885f,.26f,.028f,15,ivory);
             room=Label(canvas,game.Design.Title,.30f,.935f,.45f,.05f,25,gold,TextAnchor.MiddleCenter);
             objective=Label(canvas,game.Design.Objective,.28f,.89f,.5f,.043f,15,ivory,TextAnchor.MiddleCenter);
-            dodge=Label(canvas,"",.025f,.02f,.30f,.035f,13,new Color(.78f,.8f,.86f));
-            Label(canvas,"ESC · pausa",.83f,.022f,.145f,.03f,13,new Color(.78f,.8f,.86f),TextAnchor.MiddleRight);
-            prompt=Label(canvas,"",.25f,.055f,.50f,.055f,20,gold,TextAnchor.MiddleCenter);
+            var footer=Frame(canvas,"Controles",.015f,.01f,.97f,.042f);
+            dodge=Label(footer.transform,"",.014f,0,.50f,1,13,ivory);
+            Label(footer.transform,"ESC · pausa",.80f,0,.185f,1,13,ivory,TextAnchor.MiddleRight);
+            promptPanel=Frame(canvas,"Instrucción contextual",.22f,.061f,.56f,.061f).gameObject;
+            prompt=Label(promptPanel.transform,"",.025f,.06f,.95f,.88f,20,gold,TextAnchor.MiddleCenter);
+            promptPanel.SetActive(false);
             toastPanel=Panel(canvas,"Mensaje",.16f,.13f,.68f,.15f,new Color(.035f,.035f,.065f,.94f)).gameObject;
             toast=Label(toastPanel.transform,"",.04f,.08f,.92f,.84f,20,ivory,TextAnchor.MiddleCenter); toastPanel.SetActive(false);
             bossPanel=Panel(canvas,"El Custodio",.28f,.785f,.44f,.082f,new Color(.045f,.025f,.055f,.92f)).gameObject;
-            Label(bossPanel.transform,"EL CUSTODIO",.03f,.56f,.94f,.38f,17,gold,TextAnchor.MiddleCenter);
+            bossName=Label(bossPanel.transform,"EL CUSTODIO",.03f,.56f,.94f,.38f,17,gold,TextAnchor.MiddleCenter);
             var track=Panel(bossPanel.transform,"Vida del Custodio",.035f,.12f,.93f,.29f,new Color(.15f,.12f,.2f));
             bossFill=Panel(track.transform,"Relleno",0,0,1,1,new Color(.74f,.25f,.42f));
-            bossIntent=Label(canvas,"",.24f,.73f,.52f,.045f,17,new Color(1,.75f,.65f),TextAnchor.MiddleCenter);
+            intentPanel=Frame(canvas,"Aviso de ataque",.20f,.716f,.60f,.057f).gameObject;
+            bossIntent=Label(intentPanel.transform,"",.025f,.05f,.95f,.90f,17,new Color(1,.82f,.70f),TextAnchor.MiddleCenter);
+            intentPanel.SetActive(false);
             bossPanel.SetActive(false);
             mapTexture=new Texture2D(game.Design.Width,game.Design.Height,TextureFormat.RGBA32,false);
             mapTexture.filterMode=FilterMode.Point; visited=new bool[game.Design.Width,game.Design.Height];
             var mini=Region("Mapa",canvas,.86f,.705f,.12f,.16f); smallMap=mini.gameObject.AddComponent<RawImage>(); smallMap.texture=mapTexture; smallMap.raycastTarget=false;
-            Label(canvas,"TAB · mapa",.85f,.675f,.14f,.025f,12,gold,TextAnchor.MiddleCenter);
+            var mapCaption=Frame(canvas,"Leyenda del minimapa",.85f,.675f,.14f,.028f);
+            Label(mapCaption.transform,"TAB · mapa",0,0,1,1,12,gold,TextAnchor.MiddleCenter);
             fullMap=Panel(canvas,"Mapa de la zona",.18f,.09f,.64f,.77f,new Color(.025f,.025f,.055f,.98f)).gameObject;
             Label(fullMap.transform,game.Design.Title,.08f,.9f,.84f,.07f,27,gold,TextAnchor.MiddleCenter);
             var large=Region("Recorrido descubierto",fullMap.transform,.08f,.12f,.84f,.74f).gameObject.AddComponent<RawImage>(); large.texture=mapTexture;
@@ -129,13 +136,18 @@ namespace ShadowDungeon.SprintDaniel
             {
                 bossFill.rectTransform.anchorMax=new Vector2((float)game.Boss.Health/game.Boss.MaxHealth,1);
                 bossFill.rectTransform.offsetMax=Vector2.zero;
+                bossName.text="EL CUSTODIO · FASE "+game.Boss.Phase+(game.Boss.Guarded?" · ARMADURA":"");
             }
             string current=game.Design.Subtitle;
             var cell=Vector2Int.FloorToInt(game.Player.transform.position);
             foreach(var r in game.Design.Rooms) if(r.Bounds.Contains(cell)) current=r.Name;
             room.text=current;
-            if(game.levelIndex==1&&CampaignState.CrystalCount<2) objective.text="CRISTALES DE LA CRIPTA · "+CampaignState.CrystalCount+" / 2";
-            if(game.levelIndex==2&&CampaignState.AllCrystals) objective.text=game.Boss!=null&&game.Boss.Active?"Rompe el último juramento.":"Descansa en el santuario y abre el sello.";
+            if(game.levelIndex==0)
+                objective.text=game.DoorOpen("key")?"El paso está abierto. Desciende a la Cripta.":game.Player.Keys>0?"Llave obtenida. Regresa a la cisterna y abre el paso oriental.":game.Design.Objective;
+            if(game.levelIndex==1)
+                objective.text=CampaignState.CrystalCount<2?"CRISTALES DE LA CRIPTA · "+CampaignState.CrystalCount+" / 2":game.DoorOpen("aqueduct")?"CRUZA EL ACUEDUCTO · asciende por el campanario.":"CRISTALES COMPLETOS · abre las dos válvulas al este del claustro.";
+            if(game.levelIndex==2)
+                objective.text=CampaignState.AllCrystals?(game.Boss!=null&&game.Boss.Active?"Rompe el último juramento.":"Descansa en el santuario y abre el sello."):game.RuneSolved?"Enciende los sellos astrales y libera el observatorio.":game.Design.Objective;
             if(toastPanel!=null&&toastPanel.activeSelf&&Time.unscaledTime>toastUntil) toastPanel.SetActive(false);
             if(Time.unscaledTime>=mapAt) { mapAt=Time.unscaledTime+.2f; DrawMap(cell); }
         }
@@ -163,18 +175,29 @@ namespace ShadowDungeon.SprintDaniel
             }
             mapTexture.Apply();
         }
-        public void Prompt(string content) { if(prompt!=null) prompt.text=content; }
+        Image Frame(Transform parent,string title,float x,float y,float w,float h)
+        {
+            var background=Panel(parent,title,x,y,w,h,new Color(.025f,.025f,.05f,.985f));
+            background.raycastTarget=false;
+            float border=Mathf.Min(.05f,2/(h*720));
+            Panel(background.transform,"Borde superior",0,1-border,1,border,new Color(.72f,.54f,.29f)).raycastTarget=false;
+            Panel(background.transform,"Borde inferior",0,0,1,border,new Color(.31f,.25f,.22f)).raycastTarget=false;
+            return background;
+        }
+        public bool PromptHasBackdrop { get { return promptPanel!=null&&promptPanel.GetComponent<Image>().color.a>.95f; } }
+        public void Prompt(string content) { if(prompt!=null) { prompt.text=content; promptPanel.SetActive(!string.IsNullOrEmpty(content)); } }
         public void Toast(string content,float seconds)
         {
             if(toast==null) return;
             toast.text=content; toastUntil=Time.unscaledTime+seconds; toastPanel.SetActive(true);
         }
         public void ShowBoss() { bossPanel.SetActive(true); }
-        public void BossIntent(string content) { if(bossIntent!=null) bossIntent.text=content; }
+        public void BossIntent(string content) { if(bossIntent!=null) { bossIntent.text=content; intentPanel.SetActive(!string.IsNullOrEmpty(content)); } }
         void Modal(string title,string body,string[] choices,Action[] actions)
         {
             HideModal();
             modal=Panel(canvas,"Diálogo",0,0,1,1,new Color(.015f,.015f,.035f,.985f)).gameObject;
+            Frame(modal.transform,"Recuadro de lectura",.17f,.08f,.66f,.84f);
             Panel(modal.transform,"Filete",.22f,.79f,.56f,.003f,gold).raycastTarget=false;
             Label(modal.transform,title,.19f,.80f,.62f,.09f,36,gold,TextAnchor.MiddleCenter);
             Label(modal.transform,body,.22f,.47f,.56f,.29f,21,ivory,TextAnchor.MiddleCenter);
@@ -208,13 +231,15 @@ namespace ShadowDungeon.SprintDaniel
         {
             HideGameplayMessages();
             string time=TimeSpan.FromSeconds(CampaignState.Seconds).ToString(@"mm\:ss");
-            Modal("EL JURAMENTO CUMPLIDO","Los tres cristales devuelven la luz al Santuario.\nEl Custodio depone su espada. Meraz abre la salida.\nEl aprendiz regresa como guardián.\n\nTiempo "+time+"    Sombras vencidas "+CampaignState.DefeatedEnemies+"\nCaídas "+CampaignState.Deaths+"    Cristales 3 / 3",
+            Modal("EL JURAMENTO CUMPLIDO","Los tres cristales devuelven la luz al Santuario.\nEl Custodio depone su espada. Meraz abre la salida.\nEl aprendiz regresa como guardián.\n\nTiempo "+time+"    Enemigos vencidos "+CampaignState.DefeatedEnemies+"\nCaídas "+CampaignState.Deaths+"    Cristales 3 / 3\nRecuerdos recuperados "+CampaignState.Relics,
                 new[]{"VOLVER AL MENÚ","CRÉDITOS"},new Action[]{game.ReturnMenu,ShowCredits});
         }
         void HideGameplayMessages()
         {
             if(prompt!=null) prompt.text="";
             if(bossIntent!=null) bossIntent.text="";
+            if(promptPanel!=null) promptPanel.SetActive(false);
+            if(intentPanel!=null) intentPanel.SetActive(false);
             if(bossPanel!=null) bossPanel.SetActive(false);
             if(toastPanel!=null) toastPanel.SetActive(false);
         }

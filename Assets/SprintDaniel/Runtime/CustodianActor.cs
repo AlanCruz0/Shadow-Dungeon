@@ -1,0 +1,174 @@
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace ShadowDungeon.SprintDaniel
+{
+    public sealed class CustodianActor : CombatActor
+    {
+        protected override string HitCue { get { return "impacto_metal"; } }
+        public bool Active { get; private set; }
+        public int CompletedAttacks { get; private set; }
+        public int PatternMask { get; private set; }
+        public int Phase { get { return Health<=MaxHealth/3?3:Health<=MaxHealth*2/3?2:1; } }
+        public bool Enraged { get { return Phase>=2; } }
+        public bool Guarded
+        {
+            get { foreach(var f in Game.Features) if(f.WardActive) return true; return false; }
+        }
+        bool busy;
+        int pattern,lastPhase=1;
+        float nextAttack,routeAt;
+        Vector2 forcedVelocity;
+        List<Vector2> route=new List<Vector2>();
+        int routeIndex;
+        SpriteRenderer shield,hammer;
+        public void Configure(DungeonGame game)
+        {
+            Initialize(game,game.assets.Sprite("Char_Skeletone"),72);
+            Presentation.SetSize(Vector3.one*2.4f);
+            Visual.transform.localScale=Vector3.one*2.4f;
+            baseColor=new Color(1,.74f,.37f); Visual.color=baseColor;
+            GetComponent<CircleCollider2D>().radius=.62f; Body.mass=10;
+            shield=game.Disk(transform.position,1.15f,new Color(.6f,.4f,1,.24f),8).GetComponent<SpriteRenderer>(); shield.transform.SetParent(transform,true);
+            hammer=game.SpriteObject("Martillo del Custodio",game.assets.Sprite("Item_Hammer"),transform.position,15).GetComponent<SpriteRenderer>();
+            hammer.transform.SetParent(transform,true); hammer.transform.localScale=Vector3.one*2; hammer.enabled=false;
+            game.PointLight(transform,Vector2.up,5,1.1f,new Color(.9f,.45f,.9f));
+        }
+        void Update()
+        {
+            if(Game==null||!Game.CanPlay||Dead) return;
+            shield.enabled=Guarded;
+            if(!Active)
+            {
+                var p=Game.Player.Body.position;
+                if(p.y>46&&p.y<61&&p.x>31&&p.x<55&&CampaignState.AllCrystals)
+                { Active=true; nextAttack=Time.time+1.4f; Game.StartBossFight(); }
+                return;
+            }
+            if(Phase>lastPhase)
+            {
+                if(lastPhase==1) foreach(var f in Game.Features) if(f.Plan.Kind==FeatureKind.Ward) f.AwakenWard();
+                lastPhase=Phase; Game.Sound("aviso_custodio");
+                Game.Toast(Phase==2?"FASE II · rompe los dos sellos laterales para retirar su armadura.":"FASE III · los mandobles se encadenan. Esquiva y espera su recuperación.",4);
+                Game.Burst(transform.position,new Color(.8f,.4f,1),35);
+            }
+            if(!busy&&Time.time>=nextAttack) StartCoroutine(AttackPattern());
+        }
+        void FixedUpdate()
+        {
+            if(Body==null) return;
+            if(!Active||Dead||!Game.CanPlay) { Body.linearVelocity=Vector2.zero; return; }
+            if(busy) { Body.linearVelocity=forcedVelocity; return; }
+            Vector2 p=Game.Player.Body.position;
+            if(Vector2.Distance(p,Body.position)<2.7f) { Body.linearVelocity=Vector2.zero; return; }
+            if(Time.time>=routeAt) { route=Game.FindPath(Body.position,p); routeIndex=0; routeAt=Time.time+.6f; }
+            while(routeIndex<route.Count&&Vector2.Distance(Body.position,route[routeIndex])<.18f) routeIndex++;
+            Body.linearVelocity=routeIndex<route.Count?(route[routeIndex]-Body.position).normalized*(Phase==3?1.35f:1):Vector2.zero;
+        }
+        IEnumerator AttackPattern()
+        {
+            busy=true; forcedVelocity=Vector2.zero; Body.linearVelocity=Vector2.zero;
+            int current=pattern++%4;
+            if(current==0) yield return Slam();
+            else if(current==1) yield return Waves();
+            else if(current==2) yield return Dash();
+            else yield return FallingStars();
+            if(Dead) yield break;
+            CompletedAttacks++; PatternMask|=1<<current;
+            Game.UI.BossIntent(Guarded?"SELLOS ACTIVOS · rompe los dos sellos laterales":"RECUPERACIÓN · acércate y ataca");
+            hammer.enabled=false; forcedVelocity=Vector2.zero;
+            yield return new WaitForSeconds(Phase==3?1:1.25f);
+            busy=false; nextAttack=Time.time+.4f;
+        }
+        IEnumerator Slam()
+        {
+            int repeats=Phase==3?2:1;
+            for(int i=0;i<repeats;i++)
+            {
+                Game.UI.BossIntent(repeats>1?"DOBLE MANDOBLE · cambia de posición":"MANDOBLE · sal del círculo rojo");
+                Game.Sound("aviso_custodio");
+                Vector2 direction=(Game.Player.Body.position-Body.position).normalized;
+                Vector2 impact=Body.position+Vector2.ClampMagnitude(Game.Player.Body.position-Body.position,4);
+                Presentation.Pose(-direction,.95f); SetHammer(direction);
+                Game.Telegraph(impact,1.85f,.95f,new Color(1,.3f,.15f,.4f));
+                yield return new WaitForSeconds(.95f); if(Dead) yield break;
+                Presentation.Pose(direction,.25f);
+                Game.Effects.Slash(Body.position,direction,new Color(1,.62f,.3f),2.2f);
+                Game.Effects.Impact(impact,new Color(1,.7f,.4f));
+                Game.Burst(impact,new Color(1,.53f,.2f),28); Game.Shake(.2f); Game.Sound("mandoble");
+                if(Vector2.Distance(Game.Player.Body.position,impact)<1.85f&&Game.LineClear(impact,Game.Player.Body.position)) Game.Player.TakeHit(2,impact,6);
+                yield return new WaitForSeconds(.22f);
+            }
+        }
+        IEnumerator Waves()
+        {
+            Game.UI.BossIntent("ONDAS DEL SELLO · busca los huecos");
+            Game.Telegraph(Body.position,1.35f,.95f,new Color(.9f,.35f,1,.4f));
+            Presentation.Pose(Vector2.up,.95f);
+            yield return new WaitForSeconds(.95f); if(Dead) yield break;
+            ShootWave(pattern*13);
+            if(Phase>=2) { yield return new WaitForSeconds(.5f); if(!Dead) ShootWave(pattern*13+22.5f); }
+        }
+        IEnumerator Dash()
+        {
+            Game.UI.BossIntent("EMBESTIDA · sal de la línea ámbar");
+            Vector2 direction=(Game.Player.Body.position-Body.position).normalized;
+            Game.Effects.Aim(Body.position,Body.position+direction*7,.95f,new Color(1,.72f,.3f));
+            Game.Sound("aviso_custodio"); SetHammer(direction); Presentation.Pose(-direction,.95f);
+            yield return new WaitForSeconds(.95f); if(Dead) yield break;
+            Game.Sound("mandoble");
+            for(float t=0;t<.7f;t+=Time.fixedDeltaTime)
+            {
+                Vector2 next=Body.position+direction*.8f;
+                if(next.x<32||next.x>54||next.y<46||next.y>60||!Game.Walkable(Vector2Int.FloorToInt(next))) break;
+                forcedVelocity=direction*7;
+                if(Vector2.Distance(Body.position,Game.Player.Body.position)<1.2f) Game.Player.TakeHit(2,Body.position,5);
+                if(Mathf.FloorToInt(t*50)%5==0) Game.Effects.Echo(Visual,.25f);
+                yield return new WaitForFixedUpdate();
+            }
+            forcedVelocity=Vector2.zero; Body.linearVelocity=Vector2.zero;
+            Game.Burst(Body.position,baseColor,20);
+        }
+        IEnumerator FallingStars()
+        {
+            Game.UI.BossIntent("LLUVIA ASTRAL · abandona las tres marcas");
+            Vector2 center=Game.Player.Body.position;
+            var marks=new[]{center,center+new Vector2(2.7f,1),center+new Vector2(-2.7f,-1)};
+            for(int i=0;i<marks.Length;i++)
+            {
+                marks[i]=new Vector2(Mathf.Clamp(marks[i].x,32.5f,53.5f),Mathf.Clamp(marks[i].y,46.5f,59.5f));
+                Game.Telegraph(marks[i],1.25f,1.1f+i*.18f,new Color(.8f,.45f,1,.4f));
+            }
+            Game.Sound("aviso_custodio");
+            yield return new WaitForSeconds(1.1f);
+            foreach(var p in marks)
+            {
+                if(Dead) yield break;
+                Game.Effects.Impact(p,new Color(.85f,.6f,1)); Game.Burst(p,new Color(.75f,.45f,1),22); Game.Sound("onda_sello");
+                if(Vector2.Distance(p,Game.Player.Body.position)<1.25f) Game.Player.TakeHit(1,p);
+                yield return new WaitForSeconds(.18f);
+            }
+        }
+        void SetHammer(Vector2 direction)
+        { hammer.enabled=true; hammer.transform.localPosition=(Vector3)direction*1.1f+Vector3.up*.8f; hammer.transform.rotation=Quaternion.Euler(0,0,Vector2.SignedAngle(Vector2.up,direction)-35); }
+        void ShootWave(float offset)
+        {
+            Game.Sound("onda_sello");
+            for(int i=0;i<8;i++)
+            {
+                float a=(offset+i*45)*Mathf.Deg2Rad;
+                Game.Projectile(Body.position+Vector2.up*.3f,new Vector2(Mathf.Cos(a),Mathf.Sin(a)),Phase==3?4.1f:3.5f);
+            }
+        }
+        public override bool TakeHit(int amount,Vector2 origin,float force=4)
+        { return Active&&base.TakeHit(Guarded?Mathf.Max(1,amount/2):amount,origin,0); }
+        protected override void Die()
+        {
+            StopAllCoroutines(); Body.linearVelocity=Vector2.zero;
+            Game.Burst(transform.position,new Color(1,.8f,.35f),60);
+            Game.Sound("muerte_custodio"); Visual.enabled=false; hammer.enabled=shield.enabled=false;
+            Game.FinishCampaign();
+        }
+    }
+}

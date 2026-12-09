@@ -31,7 +31,7 @@ namespace ShadowDungeon.SprintDaniel.Editor
             foreach(var sprite in AssetDatabase.LoadAllAssetsAtPath(Pack+"Sprites/Atlas.png").OfType<Sprite>())
                 sprites.Add(new CampaignAssets.SpriteEntry { name=sprite.name,sprite=sprite });
             var animations=new List<CampaignAssets.AnimationEntry>();
-            foreach(string name in new[]{"Hero","Torch","Fx","Spikes"})
+            foreach(string name in new[]{"Hero","Torch","Fx","Spikes","Coin","Bubbles"})
             {
                 var all=AssetDatabase.LoadAllAssetsAtPath(Pack+"Animations/"+name+".ase");
                 var first=all.OfType<Sprite>().FirstOrDefault();
@@ -39,6 +39,7 @@ namespace ShadowDungeon.SprintDaniel.Editor
                 animations.Add(new CampaignAssets.AnimationEntry { name=name,controller=all.OfType<RuntimeAnimatorController>().FirstOrDefault() });
             }
             data.sprites=sprites.ToArray(); data.animations=animations.ToArray();
+            data.impactFrames=AssetDatabase.LoadAllAssetsAtPath(Pack+"Animations/Fx.ase").OfType<Sprite>().Take(5).ToArray();
             data.sounds=Directory.GetFiles("Assets/Audio","*.ogg")
                 .Concat(Directory.GetFiles(Root+"/Audio/SFX","*.wav"))
                 .Select(AudioEntry).GroupBy(entry=>entry.name).Select(group=>group.Last()).ToArray();
@@ -58,6 +59,9 @@ namespace ShadowDungeon.SprintDaniel.Editor
                 particles=new Material(shader); AssetDatabase.CreateAsset(particles,Root+"/Resources/SealParticles.mat");
             }
             data.particleMaterial=particles;
+            foreach(int index in new[]{0,1,2}) foreach(var prop in LevelDesign.Create(index).Props)
+                Require(data.Sprite(prop.Sprite)!=null,"Sprite de decoración disponible: "+prop.Sprite);
+            foreach(string name in new[]{"Char_Eye","Item_Hammer","anim:Coin","anim:Bubbles","Env_Lever_On"}) Require(data.Sprite(name)!=null,"Recurso de expansión: "+name);
             EditorUtility.SetDirty(data); AssetDatabase.SaveAssets();
             Require(data.font!=null&&data.wall!=null&&data.floorDirt!=null&&data.floorMetal!=null&&data.floorRed!=null&&data.spriteMaterial!=null,"Recursos de mundo completos");
             foreach(string name in new[]{"Hero","Char_Trader","Char_Snake","Char_Skeletone","Item_Sword","Item_Dimond","Env_Key","Spikes","Spikes_Act","Env_Door_H","Env_Door_V","Env_Altar","Env_GraveB","Env_Heart","Env_Chess_A","Env_Lever_Off","Env_Ladder_Down","Env_Ladder_Up","anim:Torch"})
@@ -75,7 +79,7 @@ namespace ShadowDungeon.SprintDaniel.Editor
             EditorBuildSettings.scenes=scenes.ToArray();
             PlayerSettings.productName="Shadow Dungeon";
             PlayerSettings.companyName="Shadow Dungeon Team";
-            PlayerSettings.bundleVersion="1.1.0-daniel";
+            PlayerSettings.bundleVersion="1.2.0-daniel";
             PlayerSettings.defaultScreenWidth=1280; PlayerSettings.defaultScreenHeight=720;
             PlayerSettings.fullScreenMode=FullScreenMode.Windowed;
             PlayerSettings.resizableWindow=true; PlayerSettings.runInBackground=false;
@@ -111,6 +115,7 @@ namespace ShadowDungeon.SprintDaniel.Editor
         {
             var lines=new List<string>();
             int totalCrystals=0,totalFast=0,totalSlow=0,totalTraps=0;
+            var roles=new Dictionary<EnemyRole,int>();
             for(int index=0;index<3;index++)
             {
                 var d=LevelDesign.Create(index);
@@ -118,12 +123,25 @@ namespace ShadowDungeon.SprintDaniel.Editor
                 var reachable=Reachable(d,d.Spawn,new HashSet<Vector2Int>());
                 int floorCount=0; for(int x=0;x<d.Width;x++) for(int y=0;y<d.Height;y++) if(d.Floor[x,y]) floorCount++;
                 Require(reachable.Count==floorCount,d.Title+": todas las salas están conectadas");
+                Require(d.Rooms.Count>=9&&floorCount>=1800,d.Title+": ampliación sustancial del recorrido");
                 foreach(var feature in d.Features) Require(d.IsFloor(feature.Cell),d.Title+": objeto dentro del recorrido "+feature.Kind+" "+feature.Cell);
                 foreach(var enemy in d.Enemies)
                 {
                     Require(d.IsFloor(enemy.Cell),d.Title+": enemigo en una casilla transitable "+enemy.Cell);
                     Require(d.IsFloor(enemy.Cell+Vector2Int.RoundToInt(enemy.Patrol)),d.Title+": destino de patrulla transitable "+enemy.Cell);
                     if(enemy.Fast) totalFast++; else totalSlow++;
+                    if(!roles.ContainsKey(enemy.Role)) roles[enemy.Role]=0;
+                    roles[enemy.Role]++;
+                }
+                foreach(var group in d.Features.Where(f=>f.Kind==FeatureKind.Brazier||f.Kind==FeatureKind.Valve).GroupBy(f=>f.Id))
+                {
+                    Require(group.Count()==2,"Mecanismo completo: "+group.Key);
+                    var mechanismGate=d.Features.First(f=>f.Kind==FeatureKind.Door&&f.Id==group.Key);
+                    var cells=new HashSet<Vector2Int>();
+                    if(mechanismGate.Value==1) { cells.Add(mechanismGate.Cell); cells.Add(mechanismGate.Cell+Vector2Int.up); }
+                    else for(int x=0;x<3;x++) cells.Add(mechanismGate.Cell+Vector2Int.right*x);
+                    var beforeMechanism=Reachable(d,d.Spawn,cells);
+                    Require(group.All(f=>beforeMechanism.Contains(f.Cell)),"Ambos controles se alcanzan antes del sello: "+group.Key);
                 }
                 totalCrystals+=d.Features.Count(f=>f.Kind==FeatureKind.Crystal);
                 totalTraps+=d.Features.Count(f=>f.Kind==FeatureKind.Spike);
@@ -153,7 +171,8 @@ namespace ShadowDungeon.SprintDaniel.Editor
             Require(totalCrystals==3,"Tres cristales únicos");
             Require(totalFast>0&&totalSlow>0,"Dos tipos de enemigos");
             Require(totalTraps>=8,"Trampas distribuidas en la campaña");
-            lines.Add("TOTAL: "+totalCrystals+" cristales; "+totalSlow+" Sombras; "+totalFast+" Acechadores; "+totalTraps+" losas de púas.");
+            Require(roles.Count==4,"Cuatro roles enemigos en la campaña ampliada");
+            lines.Add("TOTAL: "+totalCrystals+" cristales; "+string.Join("; ",roles.Select(pair=>pair.Key+" "+pair.Value))+"; "+totalTraps+" losas de púas.");
             lines.Add("Las validaciones de combate, acertijos, derrota y victoria se ejecutan con --campaign-self-test.");
             Directory.CreateDirectory("Logs");
             File.WriteAllLines("Logs/CampaignDesignChecks.txt",lines);

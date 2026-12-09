@@ -18,6 +18,7 @@ namespace ShadowDungeon.SprintDaniel
         public TileBase floorDirt, floorMetal, floorRed, wall;
         public Material spriteMaterial, particleMaterial;
         public Font font;
+        public Sprite[] impactFrames;
         Dictionary<string, Sprite> spriteLookup;
 
         public Sprite Sprite(string name)

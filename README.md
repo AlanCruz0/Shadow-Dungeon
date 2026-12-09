@@ -35,13 +35,29 @@ Hay seis temas musicales: menú, Entrada, Cripta, Santuario y dos fases del Cust
 
 ## La campaña
 
-- **Entrada · El archivo de los guardianes:** introducción segura, galería de combate, un archivo opcional, la cisterna y una puerta que consume la llave.
-- **Cripta · El peso de los recuerdos:** dos bloques sobre placas abren el primer relicario. El segundo cristal permanece protegido por un encuentro de combate. Un refugio permite prepararse antes de las trampas de la salida.
-- **Santuario · El juramento del Custodio:** una inscripción revela el orden de Luna, Sol y Estrella. Tras reunir el último cristal se abre la arena del jefe, con curación y checkpoint antes de entrar.
+La versión **1.2** amplía el recorrido a **28 salas y 41 enemigos**. La Entrada
+añade dos faros y una bóveda; la Cripta incorpora válvulas y un acueducto con
+brasas; el Santuario añade sellos astrales, un observatorio y un atajo de regreso.
+Hay vasijas rompibles, recuerdos opcionales y manantiales de curación de un uso.
 
-Las Sombras patrullan y persiguen por rutas transitables. Los Acechadores añaden una acometida con aviso. El Custodio combina mandobles anunciados y ondas radiales, con una segunda fase al perder la mitad de su vida. La victoria exige los tres cristales y derrotar al jefe.
+Sombras, Acechadores, Vigías a distancia y Centinelas con martillo se distribuyen
+en encuentros. Atacan como máximo dos enemigos a la vez en la Entrada y tres en
+las otras zonas. El Custodio tiene cuatro patrones y tres fases, con dos sellos
+destructibles que reducen el daño durante la segunda fase.
 
-Las zonas tienen recorridos definidos, iluminación y paletas diferentes, pistas de historia, ramales opcionales, trampas anunciadas y recuperaciones para evitar bloqueos del progreso. La duración de 10–15 minutos es un objetivo de balance que todavía requiere pruebas con jugadores nuevos.
+Las instrucciones, etiquetas y avisos de ataque tienen recuadros oscuros. El
+combate añade estelas, impactos animados, movimiento de armas, reacción al golpe,
+ecos de esquiva, barras de vida enemiga y disolución al morir.
+
+[Diseño y dinámicas de la expansión 1.2](Docs/EXPANSION_1_2.md)
+
+- **Entrada · El archivo de los guardianes:** introducción segura, galería, archivo y cisterna conectados con el depósito, taller y bóveda de la llave. Los dos faros abren la galería oriental.
+- **Cripta · El peso de los recuerdos:** dos contrapesos abren el primer relicario; un encuentro protege el segundo cristal. Dos válvulas abren el acueducto hasta el campanario. El osario ofrece un desvío opcional.
+- **Santuario · El juramento del Custodio:** Luna, Sol y Estrella abren la ruta de los espejos. Los sellos astrales conducen al observatorio del último cristal; liberar sus guardianes abre el regreso al checkpoint del jefe.
+
+Las Sombras patrullan y persiguen por rutas transitables. Los Acechadores añaden una acometida con aviso, los Vigías disparan y los Centinelas usan un martillo. El Custodio combina mandoble, ondas, embestida y lluvia astral. La victoria exige los tres cristales y derrotar al jefe.
+
+Las zonas tienen recorridos definidos, iluminación y paletas diferentes, pistas de historia, ramales opcionales, trampas anunciadas y recuperaciones para evitar bloqueos del progreso. La duración y dificultad de la expansión todavía requieren pruebas con jugadores nuevos.
 
 ## Capturas del ejecutable
 
@@ -51,9 +67,13 @@ Las zonas tienen recorridos definidos, iluminación y paletas diferentes, pistas
 
 ![El Santuario](Docs/Screenshots/santuario.png)
 
+![El acueducto de la expansión](Docs/Screenshots/acueducto.png)
+
+![Estela de espada e impacto animado](Docs/Screenshots/combate.png)
+
 ## Proyecto y construcción
 
-La campaña nueva está en **Assets/SprintDaniel**. Los mapas y encuentros se editan en **Runtime/LevelDesign.cs**. El namespace propio evita colisiones con los scripts anteriores.
+La campaña nueva está en **Assets/SprintDaniel**. Los mapas y encuentros se editan en **Runtime/LevelDesign.cs** y **Runtime/LevelDesign.Expansion.cs**. El namespace propio evita colisiones con los scripts anteriores.
 
 En Unity:
 
@@ -77,8 +97,11 @@ Se verifican las diagonales en ambos órdenes de pulsación, el spam de espada, 
 
 La validación escribe un informe JSON. El argumento de capturas requiere ejecutar con una ventana visible para que Windows dibuje el juego. Las comprobaciones no escriben el checkpoint del usuario. El modo normal de juego no activa estas pruebas.
 
-Versión 1.1 verificada en el ejecutable de Windows: **74 comprobaciones aprobadas,
+Versión 1.2 verificada en el ejecutable de Windows: **103 comprobaciones aprobadas,
 0 errores**. El informe está en Docs/Validation/CampaignRuntimeChecks.json.
+Incluye faros, válvulas, brasas, observatorio, vasijas, el límite real de ataques
+simultáneos, las tres fases del jefe y los cuatro patrones, además de los
+sistemas de combate, movimiento y audio de la versión anterior.
 
 ## Créditos
 

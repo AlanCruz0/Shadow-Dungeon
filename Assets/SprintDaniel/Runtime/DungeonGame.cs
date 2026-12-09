@@ -32,6 +32,9 @@ namespace ShadowDungeon.SprintDaniel
         public bool Initialized { get; private set; }
         Camera gameCamera;
         public CampaignAudio Audio { get; private set; }
+        public CampaignEffects Effects { get; private set; }
+        readonly HashSet<ShadowActor> attackingEnemies=new HashSet<ShadowActor>();
+        public int ActiveEnemyAttacks { get { return attackingEnemies.Count; } }
         readonly HashSet<Vector2Int> obstacles=new HashSet<Vector2Int>();
         readonly List<Light2D> torches=new List<Light2D>();
         Rect worldBounds;
@@ -46,6 +49,7 @@ namespace ShadowDungeon.SprintDaniel
             if(assets==null) throw new InvalidOperationException("La escena no tiene recursos de campaña.");
             Design=LevelDesign.Create(levelIndex<0?2:levelIndex);
             Audio=CampaignAudio.Ensure(assets);
+            Effects=gameObject.AddComponent<CampaignEffects>(); Effects.Game=this;
             Audio.SetMusic(levelIndex<0?"menu":new[]{"entrada","cripta","santuario"}[levelIndex]);
             gameCamera=new GameObject("Cámara de campaña",typeof(Camera),typeof(AudioListener)).GetComponent<Camera>();
             gameCamera.tag="MainCamera"; gameCamera.orthographic=true; gameCamera.orthographicSize=7.3f;
@@ -159,7 +163,7 @@ namespace ShadowDungeon.SprintDaniel
             }
             foreach(var plan in Design.Enemies)
             {
-                var enemy=new GameObject(plan.Fast?"Acechador":"Sombra").AddComponent<ShadowActor>();
+                var enemy=new GameObject(plan.Role.ToString()).AddComponent<ShadowActor>();
                 enemy.transform.position=LevelDesign.Center(plan.Cell); enemy.Configure(this,plan); Enemies.Add(enemy);
             }
             if(levelIndex==2)
@@ -215,10 +219,16 @@ namespace ShadowDungeon.SprintDaniel
             foreach(var feature in Features) if(feature!=null&&feature.BlocksCell(cell)) return false;
             return true;
         }
-        public bool LineClear(Vector2 from,Vector2 to)
+        public bool LineClear(Vector2 from,Vector2 to,bool ignoreDestination=false)
         {
             float length=Vector2.Distance(from,to);
-            for(float t=.3f;t<length;t+=.35f) if(!Walkable(Vector2Int.FloorToInt(Vector2.Lerp(from,to,t/length)))) return false;
+            var destination=Vector2Int.FloorToInt(to);
+            for(float t=.3f;t<length;t+=.35f)
+            {
+                var cell=Vector2Int.FloorToInt(Vector2.Lerp(from,to,t/length));
+                if(ignoreDestination&&cell==destination) continue;
+                if(!Walkable(cell)) return false;
+            }
             return true;
         }
         public List<Vector2> FindPath(Vector2 from,Vector2 to)
@@ -300,11 +310,32 @@ namespace ShadowDungeon.SprintDaniel
             foreach(var enemy in Enemies) if(enemy!=null&&!enemy.Dead&&enemy.Encounter==group) return true;
             return false;
         }
+        public bool TryEnemyAttack(ShadowActor enemy)
+        {
+            if(attackingEnemies.Count>=(levelIndex==0?2:3)) return false;
+            return attackingEnemies.Add(enemy);
+        }
+        public void EndEnemyAttack(ShadowActor enemy) { attackingEnemies.Remove(enemy); }
+        public bool DoorOpen(string id)
+        { foreach(var f in Features) if(f.Plan.Kind==FeatureKind.Door&&f.Plan.Id==id) return f.Open; return false; }
+        public void CheckMechanisms(string group)
+        {
+            int total=0,active=0;
+            foreach(var f in Features) if(f.Plan.Id==group&&(f.Plan.Kind==FeatureKind.Brazier||f.Plan.Kind==FeatureKind.Valve)) { total++; if(f.Activated) active++; }
+            if(total==0) return;
+            Toast((group=="aqueduct"?"VÁLVULAS":group=="astral"?"SELLOS ASTRALES":"FAROS")+" · "+active+" / "+total,3);
+            if(active<total) return;
+            foreach(var f in Features) if(f.Plan.Kind==FeatureKind.Door&&f.Plan.Id==group) f.OpenDoor();
+            Sound("acertijo");
+        }
         public void ActorDefeated(CombatActor actor)
         {
             CampaignState.DefeatedEnemies++;
             var shadow=actor as ShadowActor;
+            if(shadow!=null) EndEnemyAttack(shadow);
             if(shadow!=null&&!string.IsNullOrEmpty(shadow.Encounter)&&!EncounterAlive(shadow.Encounter)) Toast("Los guardianes han caído. El cristal despierta.",4);
+            if(shadow!=null&&!string.IsNullOrEmpty(shadow.Encounter)&&!EncounterAlive(shadow.Encounter))
+                foreach(var f in Features) if(f.Plan.Kind==FeatureKind.Door&&f.Plan.Id==shadow.Encounter) f.OpenDoor();
         }
         public void StartBossFight()
         {
@@ -366,11 +397,23 @@ namespace ShadowDungeon.SprintDaniel
         }
         public void WorldLabel(string label,Vector2 point,float size)
         {
+            Box("Recuadro · "+label,point,new Vector2(Mathf.Max(1.5f,label.Length*.52f*size+.3f),.85f*size+.12f),new Color(.025f,.025f,.05f,.99f),11);
             var text=new GameObject(label,typeof(TextMesh)).GetComponent<TextMesh>(); text.transform.position=point;
-            text.text=label; text.font=assets.font; text.fontSize=32; text.characterSize=.06f*size;
+            text.text=label; text.font=assets.font; text.fontSize=32; text.characterSize=.24f*size;
             text.anchor=TextAnchor.MiddleCenter; text.color=new Color(.92f,.86f,1);
             text.GetComponent<MeshRenderer>().sharedMaterial=assets.font.material;
             text.GetComponent<MeshRenderer>().sortingOrder=12;
+        }
+        static Sprite square;
+        public SpriteRenderer Box(string title,Vector2 point,Vector2 size,Color color,int order=3)
+        {
+            if(square==null)
+            {
+                var texture=new Texture2D(1,1); texture.SetPixel(0,0,Color.white); texture.Apply();
+                square=Sprite.Create(texture,new Rect(0,0,1,1),new Vector2(.5f,.5f),1);
+            }
+            var renderer=SpriteObject(title,square,point,order).GetComponent<SpriteRenderer>();
+            renderer.color=color; renderer.transform.localScale=new Vector3(size.x,size.y,1); return renderer;
         }
         static Sprite CircleSprite()
         {
@@ -386,10 +429,12 @@ namespace ShadowDungeon.SprintDaniel
             obj.GetComponent<SpriteRenderer>().color=color; obj.transform.localScale=Vector3.one*radius*2; return obj;
         }
         public void Telegraph(Vector2 point,float radius,float duration,Color color)
-        { var mark=Disk(point,radius,color); Destroy(mark,duration); }
+        { Effects.Area(point,radius,duration,color); }
         public void Projectile(Vector2 point,Vector2 direction,float speed)
         {
-            var obj=Disk(point,.16f,new Color(1,.55f,.9f),15);
+            var obj=SpriteObject("Proyectil del sello",assets.Sprite("Arrow_Shot"),point,15);
+            obj.transform.rotation=Quaternion.Euler(0,0,Mathf.Atan2(direction.y,direction.x)*Mathf.Rad2Deg);
+            obj.GetComponent<SpriteRenderer>().color=new Color(1,.55f,.9f);
             var shot=obj.AddComponent<SealProjectile>(); shot.Game=this; shot.Direction=direction; shot.Speed=speed;
         }
         public void Burst(Vector2 point,Color color,int count)

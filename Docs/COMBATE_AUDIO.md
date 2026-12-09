@@ -66,6 +66,7 @@ las flechas, la velocidad normalizada, direcciones opuestas, pulsaciones rápida
 de Espacio, daño repetido, reinicio del arco, sonidos por evento, volúmenes y cambios
 de música al viajar o activar el jefe. El informe actualizado está en Docs/Validation.
 
-Resultado en Windows: 74 comprobaciones aprobadas, 0 errores. Se verificaron también
+Resultado de la versión 1.1 en Windows: 74 comprobaciones aprobadas, 0 errores. Se verificaron también
 los deslizadores de volumen y se conservó una captura en Docs/Screenshots/sonido.png.
 El catálogo de los 40 archivos de audio registra cero muestras recortadas.
+La expansión 1.2 amplía el recorrido a 103 comprobaciones; ver EXPANSION_1_2.md.

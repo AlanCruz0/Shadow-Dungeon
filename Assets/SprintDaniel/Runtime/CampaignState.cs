@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace ShadowDungeon.SprintDaniel
@@ -8,7 +9,12 @@ namespace ShadowDungeon.SprintDaniel
         const string CheckpointKey = "SprintDaniel.LastLevel";
         public static readonly string[] Scenes = { "SD_Entrada", "SD_Cripta", "SD_Santuario" };
         public static int CrystalMask { get; private set; }
-        public static int Deaths, DefeatedEnemies;
+        public static int Deaths, DefeatedEnemies, Relics;
+        static readonly HashSet<string> recoveredRelics=new HashSet<string>();
+        static string RelicId(int level,Vector2Int cell) { return level+":"+cell.x+":"+cell.y; }
+        public static bool HasRelic(int level,Vector2Int cell) { return recoveredRelics.Contains(RelicId(level,cell)); }
+        public static bool CollectRelic(int level,Vector2Int cell)
+        { if(!recoveredRelics.Add(RelicId(level,cell))) return false; Relics++; return true; }
         public static float Seconds;
         public static bool BossCheckpoint;
         public static bool SuppressCheckpointWrites;
@@ -23,13 +29,15 @@ namespace ShadowDungeon.SprintDaniel
         public static bool HasCheckpoint { get { return PlayerPrefs.HasKey(CheckpointKey); } }
         public static void NewRun()
         {
-            CrystalMask = 0; Deaths = 0; DefeatedEnemies = 0; Seconds = 0; BossCheckpoint = false;
+            CrystalMask = 0; Deaths = 0; DefeatedEnemies = 0; Relics=0; Seconds = 0; BossCheckpoint = false;
+            recoveredRelics.Clear();
             SaveLevel(0);
         }
         public static void ContinueRun()
         {
             CrystalMask = SavedLevel == 2 ? 3 : 0;
-            Deaths = 0; DefeatedEnemies = 0; Seconds = 0; BossCheckpoint = false;
+            Deaths = 0; DefeatedEnemies = 0; Relics=0; Seconds = 0; BossCheckpoint = false;
+            recoveredRelics.Clear();
         }
         public static void SaveLevel(int level)
         {

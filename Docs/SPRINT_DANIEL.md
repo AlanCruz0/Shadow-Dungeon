@@ -15,13 +15,13 @@ disponibles. La campaña tiene su propio menú y su propia clave de checkpoint.
 | Aventura 2D para PC con vista superior | Campaña de tres zonas y exportador para Windows |
 | Movimiento en ocho direcciones | WASD/flechas, diagonal normalizada, cuerpo físico y colisiones |
 | Espada, daño e invulnerabilidad | Área de impacto orientada, golpe por pulsación y un segundo de protección para el jugador |
-| Dos enemigos | Sombra de patrulla y Acechador con acometida anunciada |
+| Enemigos | Sombra, Acechador, Vigía y Centinela; 41 enemigos en la campaña ampliada |
 | Persecución | Búsqueda de caminos BFS sobre el mapa, con puertas y bloques como obstáculos |
 | Tres cristales | Dos en Cripta, uno en Santuario; contador común a la campaña |
 | Llave y puerta | La llave de Entrada se consume al abrir el paso oriental |
 | Trampas | Doce losas de púas con reposo, aviso ámbar y fase de daño |
 | Dos acertijos | Dos bloques sobre placas; secuencia de Luna, Sol y Estrella |
-| Jefe con dos ataques | Mandoble de área y ondas radiales; segunda fase al perder media vida |
+| Jefe | Mandoble, ondas, embestida y lluvia astral; tres fases y sellos destructibles |
 | Menú, pausa, derrota y victoria | Interfaces independientes y desenlace condicionado a cristales y jefe |
 | Extras | Esquiva, mapa descubierto, cofres de historia, partículas y checkpoint de jefe |
 
@@ -30,6 +30,10 @@ jugadores que desconocen las soluciones. Las pruebas automatizadas de progresió
 no representan la duración de una partida humana.
 
 ## Diseño de niveles
+
+La versión 1.2 amplía esta base a 28 salas. La distribución actual y los nuevos
+objetivos se describen en [EXPANSION_1_2.md](EXPANSION_1_2.md). Los apartados
+siguientes describen las salas centrales de la primera entrega.
 
 ### Entrada: el archivo de los guardianes
 
@@ -68,7 +72,10 @@ Al quedar por debajo de la mitad de su vida añade una segunda onda desplazada.
 
 - LevelDesign: geometría, salas, encuentros, pistas y objetos de cada zona.
 - DungeonGame: mundo, navegación, progresión, cámara, iluminación y sonido.
-- CampaignActors: jugador, Sombra, Acechador, Custodio y proyectiles.
+- CampaignActors: base de combate, jugador y proyectiles.
+- CampaignEnemies: cuatro roles enemigos, preparación, recuperación y ataques dirigidos.
+- CustodianActor: cuatro patrones, tres fases y armadura de sellos destructibles.
+- CampaignEffects: estelas, impactos por cuadros, ecos y animación corporal.
 - DungeonFeature: puertas, trampas, bloques, placas, runas y coleccionables.
 - CampaignUI: menú, HUD, mapa, lectura, pausa y desenlace.
 - CampaignAudio: música persistente, fundidos, efectos simultáneos y volúmenes.
@@ -139,9 +146,10 @@ Música y efectos de la versión 1.1: composiciones y síntesis originales.
 Los recursos conservan sus licencias y atribuciones originales.
 
 
-## Resultado de la versión 1.1
+## Resultado de la versión 1.2
 
-Exportación de Windows: 0 errores. Comprobaciones de integración: 74 aprobadas, 0 errores.
+Exportación de Windows: 0 errores. Comprobaciones de integración: 103 aprobadas, 0 errores.
 El informe y las capturas de la ejecución se conservan en Docs/Validation y Docs/Screenshots.
-La primera entrega (1.0) tenía 50 comprobaciones; la 1.1 añade cobertura de diagonal,
-golpes rápidos, efectos por evento, volúmenes y cambios de banda sonora.
+La primera entrega (1.0) tenía 50 comprobaciones y la 1.1 tenía 74. La 1.2 amplía
+la cobertura a mecanismos nuevos, avisos, cuatro roles enemigos, ataques simultáneos,
+vasijas, recompensas, objetivos del HUD y las tres fases del Custodio.

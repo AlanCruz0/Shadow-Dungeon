@@ -3,7 +3,8 @@ using UnityEngine;
 
 namespace ShadowDungeon.SprintDaniel
 {
-    public enum FeatureKind { Sign, Door, Key, Crystal, Heal, Spike, Block, Plate, Rune, Reset, Exit, Checkpoint, Chest }
+    public enum FeatureKind { Sign, Door, Key, Crystal, Heal, Spike, Block, Plate, Rune, Reset, Exit, Checkpoint, Chest, Brazier, Valve, Shrine, Urn, Relic, FlameJet, Ward }
+    public enum EnemyRole { Shadow, Stalker, Watcher, Sentinel }
     public sealed class RoomPlan
     {
         public string Name;
@@ -23,10 +24,11 @@ namespace ShadowDungeon.SprintDaniel
     {
         public Vector2Int Cell;
         public bool Fast;
+        public EnemyRole Role;
         public Vector2 Patrol;
         public string Encounter;
         public EnemyPlan(int x, int y, bool fast, Vector2 patrol, string encounter = "")
-        { Cell = new Vector2Int(x,y); Fast = fast; Patrol = patrol; Encounter = encounter; }
+        { Cell = new Vector2Int(x,y); Fast = fast; Role=fast?EnemyRole.Stalker:EnemyRole.Shadow; Patrol = patrol; Encounter = encounter; }
     }
     public sealed class PropPlan
     {
@@ -36,9 +38,9 @@ namespace ShadowDungeon.SprintDaniel
     }
 
     /// <summary>Authored rooms and encounters, not a randomized maze. Coordinates are tile cells.</summary>
-    public sealed class LevelDesign
+    public sealed partial class LevelDesign
     {
-        public int Index, Width = 70, Height = 64;
+        public int Index, Width = 100, Height = 88;
         public string Title, Subtitle, Objective, Opening;
         public Color Tint, Accent;
         public Vector2Int Spawn, BossSpawn;
@@ -75,6 +77,8 @@ namespace ShadowDungeon.SprintDaniel
             var d = new LevelDesign { Index = index };
             d.Floor = new bool[d.Width,d.Height];
             if(index==0) d.Entrance(); else if(index==1) d.Crypt(); else d.Sanctuary();
+            if(index==0) d.EntranceExpansion(); else if(index==1) d.CryptExpansion(); else d.SanctuaryExpansion();
+            d.DressExpansion();
             return d;
         }
         void Entrance()

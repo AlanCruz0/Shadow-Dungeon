@@ -391,6 +391,10 @@ MonoBehaviour:
     sprite: {fileID: -3956799223735679991, guid: cedaf9704aa4e8c498cff6e0c91d9d04, type: 3}
   - name: anim:Spikes
     sprite: {fileID: 723972566288164740, guid: 59b073febc42ec44aafa6820848164f4, type: 3}
+  - name: anim:Coin
+    sprite: {fileID: 1168297295797375475, guid: 570c93553543a85408c7d8694177449a, type: 3}
+  - name: anim:Bubbles
+    sprite: {fileID: -7808035350770131620, guid: c9eb9c8e6266c284cb5f79add2324dd0, type: 3}
   animations:
   - name: Hero
     controller: {fileID: -1530914911803435097, guid: 61ed7a01b532c17489ff08570db6ce7f, type: 3}
@@ -400,6 +404,10 @@ MonoBehaviour:
     controller: {fileID: 8388605222204463236, guid: cedaf9704aa4e8c498cff6e0c91d9d04, type: 3}
   - name: Spikes
     controller: {fileID: 471777451815714848, guid: 59b073febc42ec44aafa6820848164f4, type: 3}
+  - name: Coin
+    controller: {fileID: 3614781932626203623, guid: 570c93553543a85408c7d8694177449a, type: 3}
+  - name: Bubbles
+    controller: {fileID: -2253116789402981346, guid: c9eb9c8e6266c284cb5f79add2324dd0, type: 3}
   sounds:
   - name: dano
     clip: {fileID: 8300000, guid: 2133543d1f4647d4fbc0e3e87028d40b, type: 3}
@@ -499,3 +507,9 @@ MonoBehaviour:
   spriteMaterial: {fileID: 2100000, guid: a97c105638bdf8b4a8650670310a4cd3, type: 2}
   particleMaterial: {fileID: 2100000, guid: 3de7cfa62e9ac2449ad56d94c9967039, type: 2}
   font: {fileID: 12800000, guid: 91ba508a1a89f8542a9ed54915f9b8fa, type: 3}
+  impactFrames:
+  - {fileID: -3956799223735679991, guid: cedaf9704aa4e8c498cff6e0c91d9d04, type: 3}
+  - {fileID: -6216316360711258625, guid: cedaf9704aa4e8c498cff6e0c91d9d04, type: 3}
+  - {fileID: 6100263372475048017, guid: cedaf9704aa4e8c498cff6e0c91d9d04, type: 3}
+  - {fileID: -6048632452908003264, guid: cedaf9704aa4e8c498cff6e0c91d9d04, type: 3}
+  - {fileID: -8068360723428492803, guid: cedaf9704aa4e8c498cff6e0c91d9d04, type: 3}

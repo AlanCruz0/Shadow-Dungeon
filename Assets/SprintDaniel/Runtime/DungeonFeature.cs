@@ -19,6 +19,10 @@ namespace ShadowDungeon.SprintDaniel
         SpriteRenderer glow;
         float bob;
         bool lastOccupied;
+        bool wardAwake;
+        public int Durability { get; private set; } = 6;
+        public bool WardActive { get { return Plan.Kind==FeatureKind.Ward&&wardAwake&&!Collected; } }
+        public bool HazardActive { get; private set; }
         public bool Interactive
         {
             get
@@ -28,6 +32,7 @@ namespace ShadowDungeon.SprintDaniel
                 {
                     case FeatureKind.Sign: case FeatureKind.Block: case FeatureKind.Reset:
                     case FeatureKind.Rune: case FeatureKind.Exit: case FeatureKind.Checkpoint: case FeatureKind.Chest: return true;
+                    case FeatureKind.Brazier: case FeatureKind.Valve: case FeatureKind.Shrine: return !Activated;
                     case FeatureKind.Door: return !Open;
                     default: return false;
                 }
@@ -46,6 +51,9 @@ namespace ShadowDungeon.SprintDaniel
                     case FeatureKind.Exit: return "E · "+(Game.levelIndex==0?"descender a la Cripta":"subir al Santuario");
                     case FeatureKind.Checkpoint: return "E · descansar y anclar el recuerdo";
                     case FeatureKind.Chest: return Open?"E · releer diario":"E · abrir cofre";
+                    case FeatureKind.Brazier: return "E · encender "+(Plan.Id=="astral"?"sello astral":"faro");
+                    case FeatureKind.Valve: return "E · girar válvula del acueducto";
+                    case FeatureKind.Shrine: return "E · restaurar vida · un uso";
                     case FeatureKind.Door: return Plan.Id=="key"?"E · abrir con una llave":Plan.Id=="crystals"?"E · abrir el sello de los tres cristales":"Sello · resuelve el acertijo";
                     default: return "";
                 }
@@ -69,9 +77,38 @@ namespace ShadowDungeon.SprintDaniel
                 case FeatureKind.Exit: sprite=game.levelIndex==0?"Env_Ladder_Down":"Env_Ladder_Up"; order=2; break;
                 case FeatureKind.Checkpoint: sprite="Env_Heart"; break;
                 case FeatureKind.Chest: sprite="Env_Chess_A"; break;
+                case FeatureKind.Brazier: sprite="Env_Altar"; break;
+                case FeatureKind.Valve: sprite="Env_Lever_Off"; break;
+                case FeatureKind.Shrine: sprite="Item_Poition_Green"; break;
+                case FeatureKind.Urn: sprite="Prop_Vase_E"; break;
+                case FeatureKind.Relic: sprite="anim:Coin"; break;
+                case FeatureKind.FlameJet: sprite="Env_Spot"; order=2; break;
+                case FeatureKind.Ward: sprite="Char_Heat"; break;
             }
             Visual=game.SpriteObject(plan.Kind.ToString(),game.assets.Sprite(sprite),transform.position,order).GetComponent<SpriteRenderer>();
             Visual.transform.SetParent(transform,true);
+            if(plan.Kind==FeatureKind.Urn||plan.Kind==FeatureKind.Ward)
+            {
+                var box=gameObject.AddComponent<BoxCollider2D>(); box.size=Vector2.one*.62f;
+                box.isTrigger=plan.Kind==FeatureKind.Ward; solid=box;
+                if(plan.Kind==FeatureKind.Ward) { solid.enabled=false; Visual.enabled=false; }
+            }
+            if(plan.Kind==FeatureKind.Relic)
+            {
+                var animator=Visual.gameObject.AddComponent<Animator>(); animator.runtimeAnimatorController=game.assets.Animation("Coin");
+                if(CampaignState.HasRelic(game.levelIndex,plan.Cell)) { Collected=true; gameObject.SetActive(false); }
+            }
+            if(plan.Kind==FeatureKind.FlameJet)
+            {
+                var disk=game.Disk(transform.position,1.05f,new Color(.6f,.3f,.1f,.12f),2);
+                disk.transform.SetParent(transform,true); glow=disk.GetComponent<SpriteRenderer>();
+                var bubbles=game.SpriteObject("Brasas animadas",game.assets.Sprite("anim:Bubbles"),transform.position,3);
+                bubbles.transform.SetParent(transform,true);
+                bubbles.GetComponent<SpriteRenderer>().color=new Color(1,.55f,.25f,.7f);
+                bubbles.AddComponent<Animator>().runtimeAnimatorController=game.assets.Animation("Bubbles");
+            }
+            if(plan.Kind==FeatureKind.Brazier||plan.Kind==FeatureKind.Valve)
+                game.WorldLabel(plan.Kind==FeatureKind.Valve?"VÁLVULA":plan.Id=="astral"?"SELLO":"FARO",transform.position+Vector3.up*1.1f,.7f);
             if(plan.Kind==FeatureKind.Door)
             {
                 var box=gameObject.AddComponent<BoxCollider2D>(); solid=box;
@@ -120,7 +157,7 @@ namespace ShadowDungeon.SprintDaniel
         {
             if(Game==null||!Game.CanPlay||Collected||Game.Player==null) return;
             float distance=Vector2.Distance(transform.position,Game.Player.transform.position);
-            if(Plan.Kind==FeatureKind.Key||Plan.Kind==FeatureKind.Crystal||Plan.Kind==FeatureKind.Heal)
+            if(Plan.Kind==FeatureKind.Key||Plan.Kind==FeatureKind.Crystal||Plan.Kind==FeatureKind.Heal||Plan.Kind==FeatureKind.Relic)
             {
                 Visual.transform.localPosition=Vector3.up*(.14f+Mathf.Sin(Time.time*2.5f+bob)*.08f);
                 if(distance<.7f) Collect(Game.Player);
@@ -145,6 +182,15 @@ namespace ShadowDungeon.SprintDaniel
             }
             if(Plan.Kind==FeatureKind.Checkpoint&&distance<1.2f&&CampaignState.AllCrystals&&!CampaignState.BossCheckpoint)
                 Rest(Game.Player);
+            if(Plan.Kind==FeatureKind.FlameJet)
+            {
+                float phase=(Time.time+Plan.Value*.8f)%4.8f;
+                HazardActive=phase>=3.2f&&phase<4f;
+                glow.color=HazardActive?new Color(1,.22f,.05f,.65f):phase>=2.2f?new Color(1,.75f,.18f,.35f):new Color(.4f,.35f,.18f,.12f);
+                Visual.transform.localScale=Vector3.one*(HazardActive?1.3f:1);
+                if(HazardActive&&distance<1.05f) Game.Player.TakeHit(1,transform.position,3);
+            }
+            if(WardActive) Visual.transform.localPosition=Vector3.up*(.4f+Mathf.Sin(Time.time*4)*.12f);
         }
         public void Interact(PlayerActor player)
         {
@@ -185,6 +231,20 @@ namespace ShadowDungeon.SprintDaniel
                     break;
                 case FeatureKind.Reset: Game.ResetWeights(); break;
                 case FeatureKind.Rune: Game.ActivateRune(this); break;
+                case FeatureKind.Brazier: case FeatureKind.Valve:
+                    if(!Activated)
+                    {
+                        Activated=true;
+                        Visual.sprite=Game.assets.Sprite(Plan.Kind==FeatureKind.Valve?"Env_Lever_On":"anim:Torch");
+                        if(Plan.Kind==FeatureKind.Brazier) Visual.gameObject.AddComponent<Animator>().runtimeAnimatorController=Game.assets.Animation("Torch");
+                        Game.PointLight(transform,Vector2.up*.5f,4,.8f,Game.Design.Accent);
+                        Game.Sound("runa_1"); Game.Burst(transform.position,Game.Design.Accent,15);
+                        Game.CheckMechanisms(Plan.Id);
+                    }
+                    break;
+                case FeatureKind.Shrine:
+                    if(!Activated) { Activated=true; player.Heal(6); Visual.color=new Color(.4f,.5f,.5f); Game.Sound("santuario"); Game.Toast("El manantial restaura tu vida. Su luz se ha consumido.",3); }
+                    break;
             }
         }
         void Rest(PlayerActor player)
@@ -213,6 +273,31 @@ namespace ShadowDungeon.SprintDaniel
             Activated=enabled;
             if(glow!=null) glow.color=enabled?new Color(.55f,1,.7f,.8f):new Color(.3f,.4f,.7f,.2f);
         }
+        public void AwakenWard()
+        {
+            if(Plan.Kind!=FeatureKind.Ward||Collected) return;
+            wardAwake=true; Visual.enabled=true; solid.enabled=true;
+            Visual.color=new Color(.65f,.5f,1); Visual.transform.localScale=Vector3.one*1.5f;
+            Game.PointLight(transform,Vector2.zero,2.5f,.75f,new Color(.65f,.4f,1));
+        }
+        public bool Strike()
+        {
+            if(Collected||!Game.CanPlay) return false;
+            if(Plan.Kind!=FeatureKind.Urn&&!WardActive) return false;
+            Durability-=Plan.Kind==FeatureKind.Urn?6:2;
+            Game.Effects.Impact(transform.position,new Color(1,.8f,.5f)); Game.Sound("impacto_metal");
+            if(Durability>0) return true;
+            Collected=true; if(solid!=null) solid.enabled=false;
+            Game.Burst(transform.position,Game.Design.Accent,18); Visual.enabled=false;
+            if(Plan.Kind==FeatureKind.Urn&&Plan.Value==0)
+            {
+                var drop=new GameObject("Gota de curación").AddComponent<DungeonFeature>();
+                drop.transform.position=transform.position;
+                drop.Initialize(Game,new FeaturePlan(FeatureKind.Heal,Plan.Cell.x,Plan.Cell.y,value:1)); Game.Features.Add(drop);
+            }
+            if(Plan.Kind==FeatureKind.Ward) { Game.Sound("desbloqueo"); Game.Toast("Un sello del Custodio se ha roto.",2); }
+            return true;
+        }
         public bool Collect(PlayerActor player)
         {
             if(Collected) return false;
@@ -220,7 +305,8 @@ namespace ShadowDungeon.SprintDaniel
             if(Plan.Kind==FeatureKind.Heal)
             {
                 if(player.Health==player.MaxHealth) return false;
-                cue="pocion"; player.Heal(3); Game.Toast("La luz restaura 3 puntos de vida.",2);
+                int restored=Plan.Value>0?Plan.Value:3;
+                cue="pocion"; player.Heal(restored); Game.Toast("La luz restaura "+restored+" puntos de vida.",2);
             }
             else if(Plan.Kind==FeatureKind.Key) { player.Keys++; Game.Toast("Llave del archivo obtenida. Busca el paso al este.",3); }
             else if(Plan.Kind==FeatureKind.Crystal)
@@ -229,6 +315,7 @@ namespace ShadowDungeon.SprintDaniel
                 cue="cristal"; CampaignState.Collect(Plan.Value);
                 Game.Toast("CRISTAL RECUPERADO · "+CampaignState.CrystalCount+" / 3",4);
             }
+            else if(Plan.Kind==FeatureKind.Relic) { if(!CampaignState.CollectRelic(Game.levelIndex,Plan.Cell)) return false; cue="cristal"; Game.Toast("Recuerdo de los guardianes recuperado · "+CampaignState.Relics,2); }
             else return false;
             Collected=true; Game.Sound(cue); Game.Burst(transform.position,Game.Design.Accent,18);
             gameObject.SetActive(false); return true;
@@ -247,6 +334,7 @@ namespace ShadowDungeon.SprintDaniel
         public bool BlocksCell(Vector2Int cell)
         {
             if(Plan.Kind==FeatureKind.Block) return cell==Vector2Int.FloorToInt(transform.position);
+            if(Plan.Kind==FeatureKind.Urn&&!Collected) return cell==Plan.Cell;
             if(Plan.Kind!=FeatureKind.Door||Open) return false;
             if(Plan.Value==1) return cell.x==Plan.Cell.x&&cell.y>=Plan.Cell.y&&cell.y<Plan.Cell.y+2;
             return cell.y==Plan.Cell.y&&cell.x>=Plan.Cell.x&&cell.x<Plan.Cell.x+3;
