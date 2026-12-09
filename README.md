@@ -6,6 +6,12 @@ Meraz, aprendiz de guardián, queda atrapado tras romperse un sello antiguo. Par
 
 ## Jugar
 
+**[Descargar el juego para Windows · Expansión Daniel 1.2](https://github.com/AlanCruz0/Shadow-Dungeon/releases/download/sprint-daniel-v1.2.0/ShadowDungeon-Expansion-Daniel-v1.2-Windows.zip)**
+
+Descomprimir todo el ZIP y abrir **ShadowDungeon.exe**. No hace falta instalar
+Unity ni descargar el código. Conservar todas las carpetas y bibliotecas junto
+al ejecutable. [Notas y archivos de la versión](https://github.com/AlanCruz0/Shadow-Dungeon/releases/tag/sprint-daniel-v1.2.0).
+
 Abrir **Assets/SprintDaniel/Scenes/SD_Menu.unity** y presionar Play.
 
 Para ejecutar sin Unity, abrir **ShadowDungeon.exe** dentro de la carpeta Windows exportada. Hay que conservar junto al ejecutable las carpetas ShadowDungeon_Data y MonoBleedingEdge y las bibliotecas incluidas en la distribución.
