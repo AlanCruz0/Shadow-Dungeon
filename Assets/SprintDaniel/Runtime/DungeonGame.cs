@@ -12,7 +12,7 @@ namespace ShadowDungeon.SprintDaniel
 {
     public enum CampaignStatus { Menu, Playing, Paused, Defeated, Transition, Victory }
 
-    public sealed class DungeonGame : MonoBehaviour
+    public sealed partial class DungeonGame : MonoBehaviour
     {
         public static DungeonGame Current { get; private set; }
         public CampaignAssets assets;
@@ -73,11 +73,14 @@ namespace ShadowDungeon.SprintDaniel
             else
             {
                 if(levelIndex==2&&CampaignState.CrystalMask==0) { CampaignState.Collect(0); CampaignState.Collect(1); }
+                CampaignState.EnterLevel(levelIndex);
                 CampaignState.SaveLevel(levelIndex);
                 BuildActorsAndFeatures();
+                InitializeTrials();
                 Status=CampaignStatus.Playing; UI.BuildHUD();
                 SnapCamera();
-                Toast(Design.Opening,7);
+                if(CampaignState.CompletedTrials>0) Toast("Recuerdo restaurado. Sigue hacia el norte.",2);
+                else Toast(Design.Opening,6);
             }
         }
         void BuildWorld()
@@ -154,7 +157,8 @@ namespace ShadowDungeon.SprintDaniel
         void BuildActorsAndFeatures()
         {
             Vector2 spawn=LevelDesign.Center(Design.Spawn);
-            if(levelIndex==2&&CampaignState.BossCheckpoint) spawn=LevelDesign.Center(new Vector2Int(37,39));
+            if(levelIndex==2&&CampaignState.BossCheckpoint) spawn=LevelDesign.Center(LevelDesign.Refuge);
+            else if(CampaignState.CompletedTrials>0) spawn=RetryPoint();
             Player=new GameObject("Meraz").AddComponent<PlayerActor>(); Player.transform.position=spawn;
             Player.Initialize(this,assets.Sprite("Hero"),6); Player.Automated=Automated;
             foreach(var plan in Design.Features)
@@ -193,6 +197,7 @@ namespace ShadowDungeon.SprintDaniel
             {
                 CampaignState.Seconds+=Time.deltaTime;
                 CheckWeightPuzzle();
+                UpdateTrials();
                 foreach(var light in torches) if(light!=null) light.intensity=.68f+Mathf.Sin(Time.time*3+light.transform.position.x)*.055f;
             }
         }
@@ -201,14 +206,15 @@ namespace ShadowDungeon.SprintDaniel
             if(!Initialized||Player==null) return;
             Vector3 target=CameraTarget();
             gameCamera.transform.position=Vector3.Lerp(gameCamera.transform.position,target,1-Mathf.Exp(-6*Time.unscaledDeltaTime));
-            gameCamera.orthographicSize=Mathf.Lerp(gameCamera.orthographicSize,Boss!=null&&Boss.Active?10.3f:7.3f,Time.unscaledDeltaTime*3);
+            gameCamera.orthographicSize=Mathf.Lerp(gameCamera.orthographicSize,Boss!=null&&Boss.Active?11.8f:7.3f,Time.unscaledDeltaTime*3);
             if(Time.unscaledTime<shakeUntil) gameCamera.transform.position+=(Vector3)(UnityEngine.Random.insideUnitCircle*shakeStrength);
         }
         Vector3 CameraTarget()
         {
-            if(Boss!=null&&Boss.Active) return new Vector3(43,53,-10);
+            if(Boss!=null&&Boss.Active) return new Vector3(43,145.4f,-10);
             Vector2 target=(Vector2)Player.transform.position+Vector2.up*.6f;
             float halfY=gameCamera.orthographicSize,halfX=halfY*gameCamera.aspect;
+            if(levelIndex==2 && target.y>159) return new Vector3(42.5f,Mathf.Min(target.y+1,170),-10);
             target.x=worldBounds.width>halfX*2?Mathf.Clamp(target.x,worldBounds.xMin+halfX,worldBounds.xMax-halfX):worldBounds.center.x;
             target.y=worldBounds.height>halfY*2?Mathf.Clamp(target.y,worldBounds.yMin+halfY,worldBounds.yMax-halfY):worldBounds.center.y;
             return new Vector3(target.x,target.y,-10);
@@ -333,21 +339,21 @@ namespace ShadowDungeon.SprintDaniel
         {
             CampaignState.DefeatedEnemies++;
             var shadow=actor as ShadowActor;
-            if(shadow!=null) EndEnemyAttack(shadow);
-            if(shadow!=null&&!string.IsNullOrEmpty(shadow.Encounter)&&!EncounterAlive(shadow.Encounter)) Toast("Los guardianes han caído. El cristal despierta.",4);
-            if(shadow!=null&&!string.IsNullOrEmpty(shadow.Encounter)&&!EncounterAlive(shadow.Encounter))
-                foreach(var f in Features) if(f.Plan.Kind==FeatureKind.Door&&f.Plan.Id==shadow.Encounter) f.OpenDoor();
+            if(shadow==null) return;
+            EndEnemyAttack(shadow);
+            Enemies.Remove(shadow);
+            RewardDefeat(shadow);
         }
         public void StartBossFight()
         {
             Audio.SetMusic("boss",.9f);
             foreach(var f in Features) if(f.Plan.Kind==FeatureKind.Door&&f.Plan.Id=="crystals") f.CloseDoor();
-            Toast("EL CUSTODIO · guardián del último juramento",4);
+            Toast("EL CUSTODIO · guardián del último juramento",1.25f);
             UI.ShowBoss();
         }
         public bool FinishCampaign()
         {
-            if(!CampaignState.AllCrystals||Boss==null||!Boss.Dead) return false;
+            if(!CampaignState.AllCrystals||Boss==null||!Boss.Dead||!DoorOpen("dawn")||CampaignState.Seconds<900||Vector2.Distance(Player.Body.position,new Vector2(42.5f,169.5f))>1.6f) return false;
             Sound("victoria"); Audio.SetMusic("santuario",2f);
             Status=CampaignStatus.Victory; Time.timeScale=0; UI.ShowVictory(); return true;
         }
@@ -369,7 +375,7 @@ namespace ShadowDungeon.SprintDaniel
         public void ReturnMenu() { Time.timeScale=1; SceneManager.LoadScene("SD_Menu"); }
         public void Travel()
         {
-            if(!CanPlay||levelIndex>=2) return;
+            if(!CanPlay||levelIndex>=2||CampaignState.CompletedTrials!=LevelDesign.TrialCount) return;
             if(levelIndex==1&&(CampaignState.CrystalMask&3)!=3) return;
             Status=CampaignStatus.Transition;
             StartCoroutine(Transition());

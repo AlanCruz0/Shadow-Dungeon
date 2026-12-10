@@ -39,9 +39,11 @@ namespace ShadowDungeon.SprintDaniel
             if(Time.time<knockUntil||attacking) return;
             Vector2 player=Game.Player.Body.position;
             float distance=Vector2.Distance(Body.position,player);
+            if(distance>19) { Body.linearVelocity=Vector2.zero; chase=false; return; }
             bool visible=Game.LineClear(Body.position,player);
             if(distance<8&&visible) chase=true;
             if(distance>12) chase=false;
+            if(Game.Battle==Encounter && !string.IsNullOrEmpty(Encounter)) chase=true;
             if(chase&&visible&&Time.time>=nextAttack&&distance<(Role==EnemyRole.Watcher?7:Fast?4.2f:1.65f)&&Game.TryEnemyAttack(this))
             { attacking=true; attack=StartCoroutine(AttackRoutine(player)); return; }
             if(chase)
@@ -55,11 +57,11 @@ namespace ShadowDungeon.SprintDaniel
                 }
             }
             else if(Vector2.Distance(Body.position,target)<.3f) target=Vector2.Distance(target,patrolB)<.1f?patrolA:patrolB;
-            if(Time.time>=repathAt) { path=Game.FindPath(Body.position,target); pathIndex=0; repathAt=Time.time+.5f; }
+            if(Time.time>=repathAt) { path=Game.LineClear(Body.position,target)?new List<Vector2>{target}:Game.FindPath(Body.position,target); pathIndex=0; repathAt=Time.time+.4f; }
             while(pathIndex<path.Count&&Vector2.Distance(Body.position,path[pathIndex])<.18f) pathIndex++;
             Vector2 direction=pathIndex<path.Count?(path[pathIndex]-Body.position).normalized:Vector2.zero;
             float speed=Role==EnemyRole.Sentinel?1.2f:Fast?2.35f:1.65f;
-            Body.linearVelocity=direction*(chase?speed:speed*.65f);
+            Body.linearVelocity=direction*(chase?speed*(1.06f+.045f*Game.levelIndex):speed*.65f);
             if(direction.x!=0) Visual.flipX=direction.x<0;
         }
         IEnumerator AttackRoutine(Vector2 targetPoint)
@@ -74,16 +76,26 @@ namespace ShadowDungeon.SprintDaniel
             else Game.Telegraph(Body.position+direction*.7f,Role==EnemyRole.Sentinel?1.35f:1,windup,new Color(1,.4f,.2f,.5f));
             weapon.enabled=Role!=EnemyRole.Watcher; weapon.transform.localPosition=(Vector3)direction*.6f+Vector3.up*.4f;
             weapon.transform.rotation=Quaternion.Euler(0,0,Vector2.SignedAngle(Vector2.up,direction)-55);
-            yield return new WaitForSeconds(windup);
+            for(float t=0;t<windup;t+=Time.deltaTime)
+            {
+                float p=t/windup;
+                weapon.transform.localPosition=(Vector3)direction*(.65f-p*.4f)+Vector3.up*(.4f+p*.6f);
+                weapon.transform.rotation=Quaternion.Euler(0,0,Vector2.SignedAngle(Vector2.up,direction)-55-65*p);
+                Visual.color=Color.Lerp(baseColor,new Color(1,.28f,.16f),.4f+p*.6f);
+                yield return null;
+            }
+            weapon.transform.localPosition=(Vector3)direction*.93f+Vector3.up*.28f;
+            weapon.transform.rotation=Quaternion.Euler(0,0,Vector2.SignedAngle(Vector2.up,direction)+45);
             WindingUp=false; Visual.color=baseColor; Presentation.Pose(direction,.25f);
             if(Role==EnemyRole.Watcher)
-            { Game.Projectile(Body.position+direction*.5f,direction,3.3f); ShotsFired++; Game.Sound("onda_sello"); }
+            { Game.Projectile(Body.position+direction*.5f,direction,3.8f); Game.Effects.Pulse(Body.position,.74f,baseColor); ShotsFired++; Game.Sound("onda_sello"); }
             else if(charge)
             {
                 Game.Effects.Slash(Body.position,direction,baseColor,1);
                 for(float t=0;t<.42f;t+=Time.fixedDeltaTime)
                 {
-                    Body.linearVelocity=direction*6.2f;
+                    Body.linearVelocity=direction*7f;
+                    if(Mathf.FloorToInt(t*50)%4==0) Game.Effects.Echo(Visual);
                     if(Vector2.Distance(Body.position,Game.Player.Body.position)<.9f) Game.Player.TakeHit(1,Body.position);
                     yield return new WaitForFixedUpdate();
                 }
@@ -92,11 +104,14 @@ namespace ShadowDungeon.SprintDaniel
             {
                 float range=Role==EnemyRole.Sentinel?1.9f:1.5f;
                 Game.Effects.Slash(Body.position+Vector2.up*.3f,direction,baseColor,range*.8f);
+                if(Role==EnemyRole.Sentinel) Game.Effects.Pulse(Body.position+direction*.7f,1.35f,baseColor);
                 Game.Sound(Role==EnemyRole.Sentinel?"mandoble":"espada");
                 if(Vector2.Distance(Body.position,Game.Player.Body.position)<range&&Vector2.Dot(direction,(Game.Player.Body.position-Body.position).normalized)>.2f&&Game.LineClear(Body.position,Game.Player.Body.position))
                     Game.Player.TakeHit(Role==EnemyRole.Sentinel?2:1,Body.position);
             }
-            Body.linearVelocity=Vector2.zero; weapon.enabled=false;
+            Body.linearVelocity=Vector2.zero;
+            yield return new WaitForSeconds(.14f);
+            weapon.enabled=false;
             yield return new WaitForSeconds(Role==EnemyRole.Sentinel?.9f:.65f);
             attacking=false; attack=null; nextAttack=Time.time+(Role==EnemyRole.Watcher?1.6f:.7f); Game.EndEnemyAttack(this);
         }
@@ -109,7 +124,9 @@ namespace ShadowDungeon.SprintDaniel
         }
         public override bool TakeHit(int amount,Vector2 origin,float force=4)
         {
-            if(!base.TakeHit(amount,origin,force)) return false;
+            bool braced=Role==EnemyRole.Sentinel && WindingUp;
+            if(!base.TakeHit(amount,origin,braced?0:force)) return false;
+            if(braced && !Dead) return true;
             CeaseAttack(); nextAttack=Time.time+.65f; return true;
         }
         void OnDisable() { CeaseAttack(); }

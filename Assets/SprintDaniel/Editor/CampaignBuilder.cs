@@ -79,7 +79,7 @@ namespace ShadowDungeon.SprintDaniel.Editor
             EditorBuildSettings.scenes=scenes.ToArray();
             PlayerSettings.productName="Shadow Dungeon";
             PlayerSettings.companyName="Shadow Dungeon Team";
-            PlayerSettings.bundleVersion="1.3.0-daniel";
+            PlayerSettings.bundleVersion="1.4.0-daniel";
             PlayerSettings.defaultScreenWidth=1280; PlayerSettings.defaultScreenHeight=720;
             PlayerSettings.fullScreenMode=FullScreenMode.Windowed;
             PlayerSettings.resizableWindow=true; PlayerSettings.runInBackground=false;
@@ -119,6 +119,9 @@ namespace ShadowDungeon.SprintDaniel.Editor
             for(int index=0;index<3;index++)
             {
                 var d=LevelDesign.Create(index);
+                Require(d.Trials.Count==LevelDesign.TrialCount,d.Title+": cinco tramos de ascenso");
+                Require(d.Features.First(f=>f.Kind==FeatureKind.Exit).Cell.y>d.Trials.Last().Bounds.yMax,d.Title+": salida superior");
+                Require(!d.Features.Any(f=>f.Kind==FeatureKind.Heal),d.Title+": curación dinámica");
                 Require(d.IsFloor(d.Spawn),d.Title+": inicio transitable");
                 var reachable=Reachable(d,d.Spawn,new HashSet<Vector2Int>());
                 int floorCount=0; for(int x=0;x<d.Width;x++) for(int y=0;y<d.Height;y++) if(d.Floor[x,y]) floorCount++;

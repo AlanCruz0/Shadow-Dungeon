@@ -50,6 +50,7 @@ namespace ShadowDungeon.SprintDaniel
             var r=Region("Texto",parent,x,y,w,h); var t=r.gameObject.AddComponent<Text>();
             t.font=game.assets.font; t.text=content; t.fontSize=size; t.color=color; t.alignment=align;
             t.raycastTarget=false; t.horizontalOverflow=HorizontalWrapMode.Wrap; t.verticalOverflow=VerticalWrapMode.Truncate;
+            t.resizeTextForBestFit=true; t.resizeTextMinSize=Mathf.Min(11,size); t.resizeTextMaxSize=size;
             return t;
         }
         Button ButtonAt(Transform parent,string text,float x,float y,float w,float h,Action action)
@@ -57,6 +58,7 @@ namespace ShadowDungeon.SprintDaniel
             var image=Panel(parent,text,x,y,w,h,new Color(.13f,.12f,.20f,.97f));
             Panel(image.transform,"Borde",0,.96f,1,.04f,gold).raycastTarget=false;
             var button=image.gameObject.AddComponent<Button>();
+            button.targetGraphic=image;
             var colors=button.colors; colors.normalColor=Color.white; colors.highlightedColor=new Color(1,.8f,.5f);
             colors.selectedColor=new Color(1,.85f,.6f); colors.pressedColor=new Color(.65f,.55f,.8f); button.colors=colors;
             var navigation=button.navigation; navigation.mode=Navigation.Mode.Automatic; button.navigation=navigation;
@@ -64,32 +66,51 @@ namespace ShadowDungeon.SprintDaniel
             button.onClick.AddListener(()=>{ game.Sound("ui_confirm"); action(); });
             return button;
         }
+        Texture2D cover;
+        RectTransform[] jewels;
+        Text potion;
+        float potionUntil;
         public void BuildMenu()
         {
-            Panel(canvas,"Veladura",0,0,1,1,new Color(.025f,.025f,.06f,.35f)).raycastTarget=false;
-            Panel(canvas,"Portada",0,0,.59f,1,new Color(.035f,.035f,.065f,.91f)).raycastTarget=false;
-            Label(canvas,"UNA AVENTURA DE LOS GUARDIANES",.075f,.835f,.46f,.045f,16,gold);
-            Label(canvas,"SHADOW\nDUNGEON",.07f,.60f,.49f,.23f,66,gold);
-            Label(canvas,"EL ÚLTIMO JURAMENTO",.075f,.535f,.45f,.06f,25,ivory);
-            Label(canvas,"Tres cristales custodian la salida.\nExplora las ruinas y devuelve la luz al Santuario.",.075f,.425f,.43f,.09f,19,new Color(.75f,.75f,.83f));
-            var first=ButtonAt(canvas,"NUEVA AVENTURA",.075f,.337f,.30f,.067f,()=>game.NewRun());
-            var continueButton=ButtonAt(canvas,"CONTINUAR",.075f,.257f,.30f,.067f,()=>game.ContinueRun());
-            continueButton.interactable=CampaignState.HasCheckpoint;
-            ButtonAt(canvas,"CÓMO JUGAR",.075f,.177f,.30f,.067f,ShowControls);
-            ButtonAt(canvas,"SONIDO",.395f,.177f,.15f,.067f,ShowAudioSettings);
-            ButtonAt(canvas,"SALIR",.075f,.097f,.30f,.067f,()=>Application.Quit());
-            Label(canvas,"EXPLORACIÓN · ESPADA · ACERTIJOS",.63f,.24f,.32f,.06f,18,ivory,TextAnchor.MiddleCenter);
-            Label(canvas,"LA ENTRADA\nLA CRIPTA\nEL SANTUARIO",.66f,.09f,.26f,.14f,21,gold,TextAnchor.MiddleCenter);
-            Label(canvas,"WASD / FLECHAS   ·   MOUSE   ·   CLIC / ESPACIO   ·   E   ·   SHIFT",.075f,.04f,.70f,.025f,13,new Color(.65f,.65f,.74f));
-            ButtonAt(canvas,"CRÉDITOS",.82f,.025f,.14f,.05f,ShowCredits);
+            cover=TitleScene.Draw();
+            var art=Region("Templo al alba",canvas,0,0,1,1).gameObject.AddComponent<RawImage>();
+            art.texture=cover; art.raycastTarget=false;
+            var hero=Panel(canvas,"Meraz",.675f,.085f,.12f,.21f,Color.white);
+            hero.sprite=game.assets.Sprite("Hero"); hero.preserveAspect=true;
+            jewels=new RectTransform[3];
+            for(int i=0;i<3;i++)
+            {
+                var gem=Panel(canvas,"Cristal",.651f+.064f*i,i==1?.365f:.322f,.039f,.065f,Color.white);
+                gem.sprite=game.assets.Sprite("Item_Dimond"); gem.preserveAspect=true;
+                jewels[i]=gem.rectTransform;
+            }
+            Label(canvas,"SHADOW",.061f,.728f,.50f,.165f,78,ivory);
+            Label(canvas,"DUNGEONS",.06f,.618f,.51f,.165f,78,gold);
+            Panel(canvas,"Luz",.065f,.59f,.061f,.004f,gold);
+            Label(canvas,"EL ÚLTIMO JURAMENTO",.14f,.557f,.34f,.07f,22,gold);
+            var first=ButtonAt(canvas,"NUEVA AVENTURA",.065f,.415f,.314f,.078f,game.NewRun);
+            first.targetGraphic.color=new Color(.36f,.19f,.29f);
+            var resume=ButtonAt(canvas,"CONTINUAR",.065f,.319f,.314f,.078f,game.ContinueRun);
+            resume.interactable=CampaignState.HasCheckpoint;
+            ButtonAt(canvas,"CÓMO JUGAR",.065f,.223f,.314f,.078f,ShowControls);
+            ButtonAt(canvas,"SONIDO",.065f,.127f,.15f,.075f,ShowAudioSettings);
+            ButtonAt(canvas,"CRÉDITOS",.229f,.127f,.15f,.075f,ShowCredits);
+            ButtonAt(canvas,"SALIR",.065f,.042f,.15f,.06f,()=>Application.Quit());
             EventSystem.current.SetSelectedGameObject(first.gameObject);
             CreateFade();
+        }
+        void OnDestroy()
+        {
+            if(cover!=null) Destroy(cover);
+            if(mapTexture!=null) Destroy(mapTexture);
         }
         public void BuildHUD()
         {
             Panel(canvas,"Cabecera",0,.875f,1,.125f,new Color(.025f,.025f,.055f,.94f)).raycastTarget=false;
             Panel(canvas,"Filete",.02f,.878f,.96f,.002f,new Color(gold.r,gold.g,gold.b,.45f)).raycastTarget=false;
             Label(canvas,"MERAZ",.025f,.955f,.18f,.03f,14,gold);
+            potion=Label(Frame(canvas,"Poción",.016f,.81f,.36f,.052f).transform,"",.02f,0,.96f,1,15,Color.cyan,TextAnchor.MiddleCenter);
+            potion.transform.parent.gameObject.SetActive(false);
             hearts=new Image[6];
             for(int i=0;i<hearts.Length;i++)
             {
@@ -122,13 +143,19 @@ namespace ShadowDungeon.SprintDaniel
             Label(mapCaption.transform,"TAB · mapa",0,0,1,1,12,gold,TextAnchor.MiddleCenter);
             fullMap=Panel(canvas,"Mapa de la zona",.18f,.09f,.64f,.77f,new Color(.025f,.025f,.055f,.98f)).gameObject;
             Label(fullMap.transform,game.Design.Title,.08f,.9f,.84f,.07f,27,gold,TextAnchor.MiddleCenter);
-            var large=Region("Recorrido descubierto",fullMap.transform,.08f,.12f,.84f,.74f).gameObject.AddComponent<RawImage>(); large.texture=mapTexture;
+            var large=Region("Recorrido descubierto",fullMap.transform,.36f,.12f,.28f,.74f).gameObject.AddComponent<RawImage>(); large.texture=mapTexture;
             Label(fullMap.transform,"Dorado: Meraz   ·   Cian: cristal   ·   Rojo: sello cerrado\nTAB / ESC para volver",.05f,.015f,.9f,.095f,15,ivory,TextAnchor.MiddleCenter);
             fullMap.SetActive(false); CreateFade();
         }
         void Update()
         {
+            if(jewels!=null)
+            {
+                for(int i=0;i<3;i++) jewels[i].anchoredPosition=Vector2.up*(7*Mathf.Sin(Time.unscaledTime*2+i));
+                return;
+            }
             if(game==null||game.Player==null||hearts==null) return;
+            if(potion!=null && Time.time>potionUntil) potion.transform.parent.gameObject.SetActive(false);
             for(int i=0;i<hearts.Length;i++) hearts[i].color=i<game.Player.Health?Color.white:new Color(.25f,.2f,.3f);
             counters.text="LLAVES "+game.Player.Keys+"     CRISTALES "+CampaignState.CrystalCount+" / 3";
             dodge.text=game.Player.DodgeCooldown>0?"ESQUIVA · recuperando":"SHIFT · esquiva lista";
@@ -141,16 +168,42 @@ namespace ShadowDungeon.SprintDaniel
             string current=game.Design.Subtitle;
             var cell=Vector2Int.FloorToInt(game.Player.transform.position);
             foreach(var r in game.Design.Rooms) if(r.Bounds.Contains(cell)) current=r.Name;
-            room.text=current;
-            if(game.levelIndex==0)
-                objective.text=game.DoorOpen("key")?"El paso está abierto. Desciende a la Cripta.":game.Player.Keys>0?"Llave obtenida. Regresa a la cisterna y abre el paso oriental.":game.Design.Objective;
-            if(game.levelIndex==1)
-                objective.text=CampaignState.CrystalCount<2?"CRISTALES DE LA CRIPTA · "+CampaignState.CrystalCount+" / 2":game.DoorOpen("aqueduct")?"CRUZA EL ACUEDUCTO · asciende por el campanario.":"CRISTALES COMPLETOS · abre las dos válvulas al este del claustro.";
-            if(game.levelIndex==2)
-                objective.text=CampaignState.AllCrystals?(game.Boss!=null&&game.Boss.Active?"Rompe el último juramento.":"Descansa en el santuario y abre el sello."):game.RuneSolved?"Enciende los sellos astrales y libera el observatorio.":game.Design.Objective;
+            room.text=(game.levelIndex+1)+" / 3   ·   "+current;
+            objective.text=Hint(cell);
             if(toastPanel!=null&&toastPanel.activeSelf&&Time.unscaledTime>toastUntil) toastPanel.SetActive(false);
             if(Time.unscaledTime>=mapAt) { mapAt=Time.unscaledTime+.2f; DrawMap(cell); }
         }
+        string Hint(Vector2Int cell)
+        {
+            if(game.InTrial) return game.TrialHint;
+            if(game.Boss!=null && game.Boss.Dead) return "Sube por el centro de la arena y cruza la salida con E.";
+            if(game.Boss!=null && game.Boss.Active) return "Esquiva sus marcas. Ataca durante la recuperación.";
+            if(CampaignState.CompletedTrials==5) return game.levelIndex==2?"Descansa en el corazón y usa E ante el sello.":"Sube por la escalera del norte con E.";
+            if(CampaignState.CompletedTrials>0) return "Sigue al norte. Busca las luces doradas de la siguiente sala.";
+            if(game.levelIndex==0)
+            {
+                if(game.DoorOpen("key")) return "Sube por el paso al norte de la bóveda.";
+                if(game.Player.Keys>0) return "Abre con E la puerta al norte de la bóveda.";
+                if(game.DoorOpen("lanterns")) return "Cruza la galería hacia el este y toma la llave.";
+                return "Sube al depósito y al taller. Enciende ambos faros con E.";
+            }
+            if(game.levelIndex==1)
+            {
+                if(!game.WeightSolved) return "Empuja los bloques con E. Lee el letrero junto a la palanca.";
+                if(!CampaignState.HasCrystal(0)) return game.Released("relicario")?"Toma el cristal azul del relicario.":"Entra al relicario al este de las placas.";
+                if(!CampaignState.HasCrystal(1)) return "Busca el segundo cristal al este, en el claustro.";
+                return game.DoorOpen("aqueduct")?"Sube por el acueducto y gira al oeste hacia el campanario.":"Gira las dos válvulas al este del claustro.";
+            }
+            if(CampaignState.AllCrystals) return cell.x>=60?"Sube al claustro y regresa al oeste por el atajo.":"Sube al norte de la cámara de los astros.";
+            if(!game.RuneSolved) return "Al norte, activa los astros. La inscripción guarda el orden.";
+            return game.DoorOpen("astral")?"Busca el tercer cristal en el observatorio del este.":"Enciende los sellos del noroeste y sureste de la galería.";
+        }
+        public void PotionNotice(string message)
+        {
+            potion.text=message; potionUntil=Time.time+2.8f;
+            potion.transform.parent.gameObject.SetActive(true);
+        }
+        public void HideBoss() { bossPanel.SetActive(false); intentPanel.SetActive(false); }
         void DrawMap(Vector2Int player)
         {
             for(int x=0;x<game.Design.Width;x++) for(int y=0;y<game.Design.Height;y++)
@@ -165,7 +218,7 @@ namespace ShadowDungeon.SprintDaniel
             {
                 var c=f.Plan.Cell; if(!visited[c.x,c.y]) continue;
                 if(f.Plan.Kind==FeatureKind.Door&&!f.Open) mapTexture.SetPixel(c.x,c.y,new Color(1,.3f,.3f));
-                if(f.Plan.Kind==FeatureKind.Crystal&&!f.Collected) mapTexture.SetPixel(c.x,c.y,Color.cyan);
+                if(f.Plan.Kind==FeatureKind.Crystal&&!f.Collected&&f.Visual.enabled) mapTexture.SetPixel(c.x,c.y,Color.cyan);
                 if(f.Plan.Kind==FeatureKind.Exit) mapTexture.SetPixel(c.x,c.y,Color.green);
             }
             for(int x=-1;x<=1;x++) for(int y=-1;y<=1;y++)
@@ -174,6 +227,7 @@ namespace ShadowDungeon.SprintDaniel
                 if(xx>=0&&yy>=0&&xx<mapTexture.width&&yy<mapTexture.height) mapTexture.SetPixel(xx,yy,gold);
             }
             mapTexture.Apply();
+            smallMap.uvRect=new Rect(Mathf.Clamp(player.x-21,0,game.Design.Width-42)/(float)game.Design.Width,Mathf.Clamp(player.y-17,0,game.Design.Height-34)/(float)game.Design.Height,42f/game.Design.Width,34f/game.Design.Height);
         }
         Image Frame(Transform parent,string title,float x,float y,float w,float h)
         {
@@ -200,7 +254,8 @@ namespace ShadowDungeon.SprintDaniel
             Frame(modal.transform,"Recuadro de lectura",.17f,.08f,.66f,.84f);
             Panel(modal.transform,"Filete",.22f,.79f,.56f,.003f,gold).raycastTarget=false;
             Label(modal.transform,title,.19f,.80f,.62f,.09f,36,gold,TextAnchor.MiddleCenter);
-            Label(modal.transform,body,.22f,.47f,.56f,.29f,21,ivory,TextAnchor.MiddleCenter);
+            var content=Label(modal.transform,body,.205f,.435f,.59f,.335f,21,ivory,TextAnchor.MiddleCenter);
+            content.resizeTextForBestFit=true; content.resizeTextMinSize=14; content.resizeTextMaxSize=21;
             Button first=null;
             for(int i=0;i<choices.Length;i++)
             {
@@ -224,14 +279,14 @@ namespace ShadowDungeon.SprintDaniel
         public void ShowDefeat()
         {
             HideGameplayMessages();
-            Modal("EL RECUERDO NO SE APAGA",CampaignState.BossCheckpoint?"El santuario conserva tu último recuerdo.\nVolverás cerca de la arena con la vida restaurada.":"Meraz cae, pero su viaje continúa.\nVuelve al inicio de esta zona y prueba otro camino.",
+            Modal("EL RECUERDO NO SE APAGA",CampaignState.BossCheckpoint?"El santuario conserva tu último recuerdo.\nVolverás cerca de la arena con la vida restaurada.":CampaignState.CompletedTrials>0?"Retomas el camino desde el último tramo superado.":"Meraz cae, pero su viaje continúa.\nVuelve al inicio de esta zona y prueba otro camino.",
                 new[]{"VOLVER A INTENTAR","VOLVER AL MENÚ"},new Action[]{game.Retry,game.ReturnMenu});
         }
         public void ShowVictory()
         {
             HideGameplayMessages();
             string time=TimeSpan.FromSeconds(CampaignState.Seconds).ToString(@"mm\:ss");
-            Modal("EL JURAMENTO CUMPLIDO","Los tres cristales devuelven la luz al Santuario.\nEl Custodio depone su espada. Meraz abre la salida.\nEl aprendiz regresa como guardián.\n\nTiempo "+time+"    Enemigos vencidos "+CampaignState.DefeatedEnemies+"\nCaídas "+CampaignState.Deaths+"    Cristales 3 / 3\nRecuerdos recuperados "+CampaignState.Relics,
+            Modal("EL JURAMENTO CUMPLIDO","Los tres cristales devuelven la luz al Santuario.\nMeraz cruza el umbral y vuelve a ver el amanecer.\nEl aprendiz regresa como guardián.\n\nTiempo "+time+"    Enemigos vencidos "+CampaignState.DefeatedEnemies+"\nCaídas "+CampaignState.Deaths+"    Cristales 3 / 3\nRecuerdos recuperados "+CampaignState.Relics,
                 new[]{"VOLVER AL MENÚ","CRÉDITOS"},new Action[]{game.ReturnMenu,ShowCredits});
         }
         void HideGameplayMessages()
@@ -245,8 +300,13 @@ namespace ShadowDungeon.SprintDaniel
         }
         public void ShowControls()
         {
-            Modal("CÓMO JUGAR","WASD / flechas: moverte, también en diagonal.\nMouse: apuntar sin cambiar tu movimiento.\nClic izquierdo / Espacio: un golpe por pulsación, sin espera.\nE: interactuar. Shift: esquiva según tu movimiento.\nTab: mapa. Esc: pausa. R: reintentar al caer.\n\nBusca pistas en los diarios. Las trampas avisan antes de activarse.",
-                new[]{"ENTENDIDO"},new Action[]{CloseDialog});
+            Modal("CÓMO JUGAR","WASD o flechas para moverte. Apunta con el ratón.\\nClic o Espacio por golpe. Encadena tres para un tajo amplio.\\nShift para rodar en la dirección de movimiento.\\nE para leer, activar y empujar. Tab abre el mapa.\\nEsc pausa o cierra. R permite reintentar al caer.\\n\\nSube desde las profundidades hasta el templo.",
+                new[]{"PISTAS DEL VIAJE","ENTENDIDO"},new Action[]{ShowHints,CloseDialog});
+        }
+        void ShowHints()
+        {
+            Modal("PISTAS DEL VIAJE","Busca los dos faros al norte. La llave está al este.\\nEn la Cripta, empuja los bloques hacia fuera y luego arriba.\\nLos cristales aparecen al vencer a la última oleada.\\nSi estás herido, los enemigos pueden soltar pociones azules.\\nEn los tramos de ascenso, toca las estrellas doradas.\\nEl martillo sigue su golpe aunque ataques. Rueda al costado.\\nEn el templo, rompe los dos sellos violetas del Custodio.",
+                new[]{"CONTROLES","ENTENDIDO"},new Action[]{ShowControls,CloseDialog});
         }
         public void ShowAudioSettings()
         {
@@ -278,7 +338,7 @@ namespace ShadowDungeon.SprintDaniel
         }
         public void ShowCredits()
         {
-            Modal("SHADOW DUNGEON","José Ángel Meraz Balderas · Tomas Eduardo Villegas Gomez\nOswaldo Nuñez Marrero · Daniel Eduardo Dominguez Montoya\nAlan Cruz Martinez\n\nArte: Dungeon Tale, de NullTale.\nFuente y efectos de la versión inicial: Kenney (CC0).\nEste sprint: música y efectos sintetizados originales.\nEquipo Shadow Dungeon.",
+            Modal("SHADOW DUNGEONS","José Ángel Meraz Balderas · Tomas Eduardo Villegas Gomez\nOswaldo Nuñez Marrero · Daniel Eduardo Dominguez Montoya\nAlan Cruz Martinez\n\nArte: Dungeon Tale, de NullTale.\nFuente y efectos de la versión inicial: Kenney (CC0).\nCombate · E. Grieg, Peer Gynt I, op. 46, IV. Adaptación de la edición Peters de 1888.\nEquipo Shadow Dungeon.",
                 new[]{game.Status==CampaignStatus.Victory?"VOLVER AL MENÚ":"VOLVER"},new Action[]{()=>{ if(game.Status==CampaignStatus.Victory) game.ReturnMenu(); else CloseDialog(); }});
         }
         public void HideModal()

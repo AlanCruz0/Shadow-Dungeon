@@ -40,7 +40,7 @@ namespace ShadowDungeon.SprintDaniel
     /// <summary>Authored rooms and encounters, not a randomized maze. Coordinates are tile cells.</summary>
     public sealed partial class LevelDesign
     {
-        public int Index, Width = 100, Height = 88;
+        public int Index, Width = 100, Height = 180;
         public string Title, Subtitle, Objective, Opening;
         public Color Tint, Accent;
         public Vector2Int Spawn, BossSpawn;
@@ -78,12 +78,13 @@ namespace ShadowDungeon.SprintDaniel
             d.Floor = new bool[d.Width,d.Height];
             if(index==0) d.Entrance(); else if(index==1) d.Crypt(); else d.Sanctuary();
             if(index==0) d.EntranceExpansion(); else if(index==1) d.CryptExpansion(); else d.SanctuaryExpansion();
+            d.BuildAscent();
             d.DressExpansion();
             return d;
         }
         void Entrance()
         {
-            Title="I · LA ENTRADA"; Subtitle="El archivo de los guardianes";
+            Title="I · LAS PROFUNDIDADES"; Subtitle="El archivo de los guardianes";
             Objective="Encuentra la llave del archivo y abre el paso a la Cripta.";
             Opening="El sello se ha roto.\nMeraz, aprendiz de guardián, despierta bajo las ruinas.\nTres cristales pueden devolver la luz al santuario.";
             Tint=new Color(.9f,.78f,.63f); Accent=new Color(1f,.68f,.30f); Spawn=new Vector2Int(9,8);
@@ -95,16 +96,16 @@ namespace ShadowDungeon.SprintDaniel
             Passage(16,8,24,8,3); Passage(10,13,10,22,3);
             Passage(32,15,32,22,3); Passage(18,27,25,27,2); Passage(40,27,48,27,2);
             Solid(28,7,2,2); Solid(34,11,2,2); Solid(30,28,2,2);
-            F(FeatureKind.Sign,8,10,text:"MERAZ\nWASD / flechas: moverte. Mouse: apuntar.\nClic izquierdo o Espacio: espada hacia el cursor.\nShift: esquiva. E: interactuar. Tab: mapa.\nLas vasijas azules restauran vida.");
+            F(FeatureKind.Sign,8,10,text:"MERAZ\nWASD / flechas: moverte. Mouse: apuntar.\nClic izquierdo o Espacio: espada hacia el cursor.\nShift: esquiva. E: interactuar. Tab: mapa.\nEncadena tres golpes para dar un tajo amplio.");
             F(FeatureKind.Sign,26,6,text:"No des la espalda a las Sombras.\nSu luz roja anuncia peligro. Un golpe las hace retroceder.");
             F(FeatureKind.Sign,8,29,text:"ARCHIVO DE LOS GUARDIANES\n«La Cripta conserva dos fragmentos.\nEl tercero permanece en el Santuario.\nSin los tres, el Custodio no romperá su juramento».");
             F(FeatureKind.Chest,15,29,"archivo",text:"Hallaste el diario de un guardián.\nLas trampas avisan con luz ámbar antes de activarse.");
-            F(FeatureKind.Heal,7,24); F(FeatureKind.Heal,38,6);
+
             F(FeatureKind.Key,37,29);
-            F(FeatureKind.Sign,29,24,text:"La llave brilla al fondo de la cisterna.\nLas losas ámbar avisan antes de que salgan las púas.");
+            F(FeatureKind.Sign,29,24,text:"Sube por el pasillo norte hacia los faros.\nLas losas ámbar avisan antes de que salgan las púas.");
             F(FeatureKind.Spike,32,26,value:0); F(FeatureKind.Spike,33,26,value:1);
-            F(FeatureKind.Door,45,27,"key",1);
-            F(FeatureKind.Exit,58,28);
+            F(FeatureKind.Door,85,59,"key");
+            F(FeatureKind.Exit,86,141);
             E(29,9,false,5,0); E(36,12,false,-4,0);
             E(29,29,false,0,-4); E(37,25,false,-5,0);
             P(6,6,"Prop_Root_A"); P(14,12,"Env_Grave"); P(26,13,"Env_GraveB");
@@ -118,9 +119,9 @@ namespace ShadowDungeon.SprintDaniel
         {
             Title="II · LA CRIPTA"; Subtitle="El peso de los recuerdos";
             Objective="Resuelve los contrapesos y recupera los dos cristales de la Cripta.";
-            Opening="La Cripta respira bajo la piedra.\nDos cristales sostienen su equilibrio.\nAquí las Sombras corren… y los guardianes dejaron un acertijo.";
+            Opening="La Cripta respira bajo la piedra.\nDos cristales sostienen su equilibrio.\nLas puertas se cerrarán al entrar en cada prueba.";
             Tint=new Color(.48f,.70f,.86f); Accent=new Color(.28f,.86f,.96f); Spawn=new Vector2Int(9,8);
-            Room("Descenso azul",4,4,13,11); Room("Cámara de los contrapesos",4,22,17,14);
+            Room("Escalera azul",4,4,13,11); Room("Cámara de los contrapesos",4,22,17,14);
             Room("Relicario del primer cristal",29,22,15,13); Room("Claustro de los acechadores",50,21,14,15);
             Room("Refugio del escriba",29,4,15,11); Room("Escalinata del eco",29,43,15,11);
             Passage(10,14,10,22,3); Passage(20,27,29,27,2); Passage(43,27,50,27,3);
@@ -132,16 +133,17 @@ namespace ShadowDungeon.SprintDaniel
             F(FeatureKind.Plate,10,32,"weights",0); F(FeatureKind.Plate,17,32,"weights",1);
             F(FeatureKind.Reset,6,24,"weights");
             F(FeatureKind.Door,25,27,"weights",1);
-            F(FeatureKind.Crystal,38,29,"",0);
+            F(FeatureKind.Crystal,38,29,"relicario",0);
             F(FeatureKind.Crystal,59,30,"ambush",1);
             F(FeatureKind.Sign,32,8,text:"REFUGIO DEL ESCRIBA\n«El Custodio anuncia cada golpe.\nCuando el suelo se encienda, abandona el círculo.\nEntre sus ataques hay un instante para acercarse».");
-            F(FeatureKind.Heal,39,8); F(FeatureKind.Heal,6,32); F(FeatureKind.Heal,61,24);
+
             F(FeatureKind.Chest,33,12,"escriba",text:"Una página conservada:\n«El orden de los astros es memoria, luz y regreso».");
             F(FeatureKind.Spike,35,38,value:0); F(FeatureKind.Spike,36,38,value:1);
             F(FeatureKind.Spike,35,40,value:2); F(FeatureKind.Spike,36,40,value:3);
             F(FeatureKind.Spike,46,27,value:1); F(FeatureKind.Spike,47,28,value:3);
             F(FeatureKind.Exit,36,49,"crystals");
-            E(11,18,true,0,3); E(33,28,false,4,0);
+            E(11,18,true,0,3); E(33,28,false,4,0,"relicario");
+            E(40,26,true,0,2,"relicario");
             E(54,26,true,0,5,"ambush"); E(60,25,false,-4,0,"ambush"); E(59,32,true,-4,0,"ambush");
             P(5,6,"Env_GraveA"); P(15,12,"Env_GraveB"); P(31,32,"Prop_Chain_A");
             P(42,32,"Prop_Chain_B"); P(52,33,"Env_Grave"); P(62,33,"Env_GraveC");
@@ -152,37 +154,37 @@ namespace ShadowDungeon.SprintDaniel
         }
         void Sanctuary()
         {
-            Title="III · EL SANTUARIO"; Subtitle="El juramento del Custodio";
+            Title="III · EL TEMPLO"; Subtitle="El juramento del Custodio";
             Objective="Descifra las runas, reúne el último cristal y libera el sello.";
-            Opening="Meraz alcanza el Santuario.\nEl Custodio todavía protege un juramento roto.\nLa memoria de los astros abre la última cámara.";
+            Opening="Meraz llega al pie del templo.\nEl Custodio todavía protege un juramento roto.\nLa memoria de los astros abre la última cámara.";
             Tint=new Color(.75f,.56f,.85f); Accent=new Color(.85f,.52f,1f); Spawn=new Vector2Int(10,8);
-            BossSpawn=new Vector2Int(43,53);
+            BossSpawn=new Vector2Int(43,143);
             Room("Atrio de la noche",4,4,14,11); Room("Memoria de los astros",5,24,18,14);
             Room("Cámara del tercer cristal",31,24,14,14); Room("Jardín de las cenizas",30,5,15,10);
-            Room("Arena del Custodio",31,45,24,16);
+            Room("Arena del Custodio",31,135,24,16);
             Passage(10,14,10,24,3); Passage(17,9,30,9,3);
             Passage(22,30,31,30,2); Passage(36,37,36,45,3);
             Solid(10,28,2,2); Solid(33,29,2,2);
-            Solid(35,49,2,2); Solid(49,54,2,2);
+            Solid(35,139,2,2); Solid(49,144,2,2);
             F(FeatureKind.Sign,8,11,text:"EL ÚLTIMO JURAMENTO\nTres astros guardan una memoria.\nUn santuario ofrece descanso antes del combate.\nEl Custodio debe caer para liberar la salida.");
             F(FeatureKind.Sign,13,26,text:"MEMORIA DE LOS ASTROS\n«Primero, la LUNA recuerda la noche.\nDespués, el SOL rompe el silencio.\nPor último, la ESTRELLA nos guía a casa».\nActiva los pedestales con E.");
             F(FeatureKind.Rune,9,31,"runes",0); F(FeatureKind.Rune,14,34,"runes",1);
             F(FeatureKind.Rune,19,31,"runes",2);
             F(FeatureKind.Door,27,30,"runes",1);
             F(FeatureKind.Crystal,39,32,"",2);
-            F(FeatureKind.Heal,38,9);
+
             F(FeatureKind.Sign,33,8,text:"JARDÍN DE LAS CENIZAS\n«El Custodio no guarda un tesoro.\nGuarda la promesa de que alguien volverá».");
             F(FeatureKind.Chest,42,12,"jardin",text:"El sello lleva el nombre de tu maestro.\nMeraz comprende por qué debe terminar este viaje.");
             F(FeatureKind.Spike,10,18,value:0); F(FeatureKind.Spike,11,18,value:1);
             F(FeatureKind.Spike,11,21,value:2); F(FeatureKind.Spike,12,21,value:3);
-            F(FeatureKind.Checkpoint,37,39);
-            F(FeatureKind.Door,36,43,"crystals",0);
-            F(FeatureKind.Sign,33,48,text:"EL CUSTODIO\nMandoble: abandona la zona roja.\nOndas: esquiva entre las luces.\nAtaca durante su recuperación.");
+            F(FeatureKind.Checkpoint,37,129);
+            F(FeatureKind.Door,36,133,"crystals",0);
+            F(FeatureKind.Sign,33,138,text:"EL CUSTODIO\nMandoble: abandona la zona roja.\nOndas: esquiva entre las luces.\nAtaca durante su recuperación.");
             E(16,28,true,0,5); E(35,32,false,5,0); E(42,28,true,0,5);
             P(6,6,"Prop_Env_C_D"); P(16,12,"Prop_Candles"); P(7,35,"Env_GraveC");
             P(21,35,"Env_GraveD"); P(33,35,"Prop_Chain_A"); P(43,35,"Prop_Chain_B");
-            P(32,58,"Prop_Env_C_L"); P(53,58,"Prop_Env_C_R");
-            P(34,47,"Env_Grave"); P(52,47,"Env_Grave"); P(42,59,"Env_Altar");
+            P(32,148,"Prop_Env_C_L"); P(53,148,"Prop_Env_C_R");
+            P(34,137,"Env_Grave"); P(52,137,"Env_Grave"); P(42,149,"Env_Altar");
             P(7,26,"Prop_Candles"); P(21,26,"Prop_Candles"); P(32,35,"Prop_Env_C_D");
             P(43,36,"Prop_Env_C_D"); P(32,12,"Prop_Vase_D"); P(43,6,"Prop_Vase_B");
         }

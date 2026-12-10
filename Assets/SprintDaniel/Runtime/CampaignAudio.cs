@@ -11,6 +11,7 @@ namespace ShadowDungeon.SprintDaniel
         const string SfxPreference="SprintDaniel.Audio.Sfx";
         const int VoiceCount=16;
         CampaignAssets assets;
+        AudioClip battleTheme;
         readonly AudioSource[] decks=new AudioSource[2];
         readonly AudioSource[] voices=new AudioSource[VoiceCount];
         readonly Dictionary<string,int> cueCounts=new Dictionary<string,int>();
@@ -54,9 +55,10 @@ namespace ShadowDungeon.SprintDaniel
         public void SetMusic(string theme,float seconds=1.2f)
         {
             if(theme==CurrentMusic) return;
-            var clip=assets.Music(theme); if(clip==null) return;
+            if(theme=="grieg" && battleTheme==null) battleTheme=MountainKing.Render();
+            var clip=theme=="grieg"?battleTheme:assets.Music(theme); if(clip==null) return;
             bool align=CurrentMusic=="boss"&&theme=="boss_enraged";
-            float cursor=decks[currentDeck].isPlaying?decks[currentDeck].time:0;
+            float cursor=align && decks[currentDeck].isPlaying?decks[currentDeck].time:0;
             currentDeck=1-currentDeck;
             decks[currentDeck].Stop(); decks[currentDeck].clip=clip;
             if(align) decks[currentDeck].time=Mathf.Repeat(cursor,clip.length);

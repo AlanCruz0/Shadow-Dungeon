@@ -6,6 +6,8 @@ namespace ShadowDungeon.SprintDaniel
     /// <summary>Run state is independent of the original game's PlayerPrefs.</summary>
     public static class CampaignState
     {
+        const string TrialKey = "SprintDaniel.Ascent.Trial";
+        const string ClockKey = "SprintDaniel.Ascent.Time";
         const string CheckpointKey = "SprintDaniel.LastLevel";
         public static readonly string[] Scenes = { "SD_Entrada", "SD_Cripta", "SD_Santuario" };
         public static int CrystalMask { get; private set; }
@@ -16,6 +18,15 @@ namespace ShadowDungeon.SprintDaniel
         public static bool CollectRelic(int level,Vector2Int cell)
         { if(!recoveredRelics.Add(RelicId(level,cell))) return false; Relics++; return true; }
         public static float Seconds;
+        public static int CompletedTrials;
+        public static readonly int[] AscentSeconds = { 240, 570, 900 };
+        static int checkpointLevel = -1;
+        public static void EnterLevel(int level)
+        {
+            if (level == checkpointLevel) return;
+            checkpointLevel = level;
+            CompletedTrials = 0;
+        }
         public static bool BossCheckpoint;
         public static bool SuppressCheckpointWrites;
         public static int CrystalCount
@@ -30,24 +41,31 @@ namespace ShadowDungeon.SprintDaniel
         public static void NewRun()
         {
             CrystalMask = 0; Deaths = 0; DefeatedEnemies = 0; Relics=0; Seconds = 0; BossCheckpoint = false;
-            recoveredRelics.Clear();
+            recoveredRelics.Clear(); checkpointLevel=-1; CompletedTrials=0;
             SaveLevel(0);
         }
         public static void ContinueRun()
         {
             CrystalMask = SavedLevel == 2 ? 3 : 0;
-            Deaths = 0; DefeatedEnemies = 0; Relics=0; Seconds = 0; BossCheckpoint = false;
+            Deaths = 0; DefeatedEnemies = 0; Relics=0; Seconds=PlayerPrefs.GetFloat(ClockKey,0);
             recoveredRelics.Clear();
+            checkpointLevel=SavedLevel;
+            CompletedTrials=Mathf.Clamp(PlayerPrefs.GetInt(TrialKey,0),0,LevelDesign.TrialCount);
+            if(CompletedTrials>0) CrystalMask=SavedLevel==2?7:SavedLevel==1?3:0;
+            BossCheckpoint=SavedLevel==2 && CompletedTrials==LevelDesign.TrialCount;
         }
         public static void SaveLevel(int level)
         {
             if (SuppressCheckpointWrites) return;
             PlayerPrefs.SetInt(CheckpointKey, level);
+            PlayerPrefs.SetInt(TrialKey,level==checkpointLevel?CompletedTrials:0);
+            PlayerPrefs.SetFloat(ClockKey,Seconds);
             PlayerPrefs.Save();
         }
         public static void PrepareRetry(int level)
         {
             Deaths++;
+            if (CompletedTrials > 0) return;
             if (level == 0) CrystalMask = 0;
             if (level == 1) CrystalMask = 0;
             if (level == 2 && !BossCheckpoint) CrystalMask = 3;

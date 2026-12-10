@@ -18,22 +18,71 @@ namespace ShadowDungeon.SprintDaniel
             line.startColor=color; line.endColor=new Color(color.r,color.g,color.b,.05f);
             line.sortingOrder=18; line.numCapVertices=2; return line;
         }
+        // Pre-rasterize eight stepped poses. The same sprite sheet serves both swing directions.
+        static readonly Sprite[] arcs=new Sprite[8];
+        static Sprite ArcFrame(int frame)
+        {
+            if(arcs[frame]!=null) return arcs[frame];
+            var texture=new Texture2D(64,64,TextureFormat.RGBA32,false);
+            texture.filterMode=FilterMode.Point;
+            float tip=Mathf.Min(1,frame/4f)*2.7f-1.35f;
+            for(int y=0;y<64;y++) for(int x=0;x<64;x++)
+            {
+                var v=new Vector2(x-31.5f,y-31.5f);
+                float angle=Mathf.Atan2(v.y,v.x);
+                float trail=tip-angle;
+                float radius=v.magnitude;
+                float thickness=(1-trail/2.65f)*5;
+                Color pixel=Color.clear;
+                if(angle>=-1.45f && trail>=0 && trail<2.65f)
+                {
+                    if(radius<=30 && radius>=30-thickness) pixel=radius>28?Color.white:new Color(.65f,.85f,1,.8f);
+                    if(radius<24 && radius>22 && trail<1.6f) pixel=new Color(1,1,1,.42f);
+                    if(radius<20 && radius>18 && trail<.8f) pixel=new Color(1,1,1,.25f);
+                }
+                texture.SetPixel(x,y,pixel);
+            }
+            texture.Apply();
+            return arcs[frame]=Sprite.Create(texture,new Rect(0,0,64,64),Vector2.one*.5f,32);
+        }
+
         IEnumerator SlashRoutine(Vector2 point,Vector2 direction,Color color,float radius,bool reverse)
         {
-            var line=Stroke("Estela de ataque",color,.16f); line.positionCount=18;
-            float heading=Mathf.Atan2(direction.y,direction.x);
-            for(float t=0;t<.20f;t+=Time.deltaTime)
+            var arc=Game.SpriteObject("Tajo",ArcFrame(0),point,18).GetComponent<SpriteRenderer>();
+            arc.flipY=reverse;
+            arc.transform.rotation=Quaternion.Euler(0,0,Vector2.SignedAngle(Vector2.right,direction));
+            for(float t=0;t<.24f;t+=Time.deltaTime)
             {
-                float progress=t/.20f;
-                for(int i=0;i<18;i++)
-                {
-                    float a=heading+Mathf.Lerp(-1.15f,1.15f,(float)i/17)*(reverse?-1:1)+progress*.35f;
-                    line.SetPosition(i,point+new Vector2(Mathf.Cos(a),Mathf.Sin(a))*radius*(.75f+progress*.25f));
-                }
-                line.startColor=new Color(color.r,color.g,color.b,1-progress);
+                int frame=Mathf.Min(7,(int)(t/.03f));
+                arc.sprite=ArcFrame(frame);
+                arc.color=new Color(color.r,color.g,color.b,Mathf.Min(1,(.24f-t)*9));
+                arc.transform.localScale=Vector3.one*radius*(.82f+frame*.045f);
                 yield return null;
             }
-            Destroy(line.gameObject);
+            Destroy(arc.gameObject);
+        }
+        public void Pulse(Vector2 point,float radius,Color color)
+        {
+            StartCoroutine(Ring(point,radius,color));
+        }
+        IEnumerator Ring(Vector2 point,float radius,Color color)
+        {
+            var segments=new SpriteRenderer[4];
+            for(int i=0;i<4;i++)
+            {
+                segments[i]=Game.SpriteObject("Destello",ArcFrame(4),point,17).GetComponent<SpriteRenderer>();
+                segments[i].transform.rotation=Quaternion.Euler(0,0,i*90);
+            }
+            for(float t=0;t<.4f;t+=Time.deltaTime)
+            {
+                foreach(var segment in segments)
+                {
+                    segment.color=new Color(color.r,color.g,color.b,.83f-t*2);
+                    segment.transform.localScale=Vector3.one*(radius*Mathf.Sqrt(t/.4f));
+                }
+                yield return null;
+            }
+            foreach(var segment in segments) Destroy(segment.gameObject);
         }
         public void Area(Vector2 point,float radius,float duration,Color color)
         { StartCoroutine(AreaRoutine(point,radius,duration,color)); }
@@ -98,7 +147,8 @@ namespace ShadowDungeon.SprintDaniel
     {
         CombatActor actor;
         Vector3 size;
-        float poseUntil,poseDuration,hitUntil;
+        float poseUntil,poseDuration,hitUntil,rollUntil,spin;
+        public void Roll(Vector2 travel) { rollUntil=Time.time+.18f; spin=travel.x<0?360:-360; }
         Vector2 direction;
         SpriteRenderer healthTrack,healthFill;
         public void Initialize(CombatActor owner)
@@ -122,7 +172,21 @@ namespace ShadowDungeon.SprintDaniel
             float hurt=hitUntil>Time.time?Mathf.Sin((hitUntil-Time.time)*24):0;
             transform.localPosition=Vector3.up*(bounce*.07f)+(Vector3)direction*pose*.12f;
             transform.localScale=new Vector3(size.x*(1+pose*.14f+hurt*.1f),size.y*(1-pose*.12f-hurt*.12f+bounce*.035f),size.z);
-            transform.localRotation=Quaternion.Euler(0,0,pose*direction.x*-13);
+            float tilt=pose*direction.x*-22+hurt*13;
+            if(actor is ShadowActor enemy)
+            {
+                float phase=Time.time*8+actor.GetInstanceID()%17;
+                if(enemy.Role==EnemyRole.Watcher) transform.localPosition+=Vector3.up*(.24f+.12f*Mathf.Sin(phase*.5f));
+                if(enemy.Fast) tilt+=Mathf.Sin(phase*2)*13*moving;
+                if(enemy.Role==EnemyRole.Sentinel) tilt+=moving*Mathf.Sin(phase)*7;
+            }
+            if(rollUntil>Time.time)
+            {
+                float progress=1-(rollUntil-Time.time)/.18f;
+                tilt+=spin*progress;
+                transform.localPosition+=Vector3.up*(.48f*Mathf.Sin(progress*Mathf.PI));
+            }
+            transform.localRotation=Quaternion.Euler(0,0,tilt);
             if(healthTrack!=null)
             {
                 bool visible=actor.Health<actor.MaxHealth&&!actor.Dead;

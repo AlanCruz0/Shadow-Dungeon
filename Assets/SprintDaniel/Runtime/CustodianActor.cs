@@ -22,35 +22,64 @@ namespace ShadowDungeon.SprintDaniel
         Vector2 forcedVelocity;
         List<Vector2> route=new List<Vector2>();
         int routeIndex;
-        SpriteRenderer shield,hammer;
+        SpriteRenderer shield,hammer,crown;
+        readonly Transform[] orbit=new Transform[6];
+        float nextPulse;
         public void Configure(DungeonGame game)
         {
-            Initialize(game,game.assets.Sprite("Char_Skeletone"),72);
-            Presentation.SetSize(Vector3.one*2.4f);
-            Visual.transform.localScale=Vector3.one*2.4f;
+            Initialize(game,game.assets.Sprite("Char_Skeletone"),108);
+            Presentation.SetSize(Vector3.one*2.95f);
+            Visual.transform.localScale=Vector3.one*2.95f;
             baseColor=new Color(1,.74f,.37f); Visual.color=baseColor;
             GetComponent<CircleCollider2D>().radius=.62f; Body.mass=10;
             shield=game.Disk(transform.position,1.15f,new Color(.6f,.4f,1,.24f),8).GetComponent<SpriteRenderer>(); shield.transform.SetParent(transform,true);
             hammer=game.SpriteObject("Martillo del Custodio",game.assets.Sprite("Item_Hammer"),transform.position,15).GetComponent<SpriteRenderer>();
             hammer.transform.SetParent(transform,true); hammer.transform.localScale=Vector3.one*2; hammer.enabled=false;
+            crown=game.SpriteObject("Corona solar",AscentIcons.Crown,transform.position,16).GetComponent<SpriteRenderer>();
+            crown.transform.SetParent(transform,true);
+            crown.transform.localScale=Vector3.one*1.6f;
+            for(int i=0;i<orbit.Length;i++)
+            {
+                var fragment=game.SpriteObject("Fragmento astral",i%2==0?game.assets.Sprite("Item_Dimond"):AscentIcons.Star,transform.position,12);
+                fragment.transform.SetParent(transform,true);
+                orbit[i]=fragment.transform;
+            }
             game.PointLight(transform,Vector2.up,5,1.1f,new Color(.9f,.45f,.9f));
         }
         void Update()
         {
             if(Game==null||!Game.CanPlay||Dead) return;
             shield.enabled=Guarded;
+            Color fire=Phase==1?new Color(1,.74f,.33f):Phase==2?new Color(.85f,.48f,1):new Color(1,.3f,.18f);
+            baseColor=fire;
+            crown.color=fire;
+            crown.transform.localPosition=Vector3.up*(2.5f+.14f*Mathf.Sin(Time.time*4));
+            for(int i=0;i<orbit.Length;i++)
+            {
+                float angle=Time.time*(.9f+.45f*Phase)+Mathf.PI*2*i/orbit.Length;
+                orbit[i].localPosition=new Vector3(Mathf.Cos(angle)*1.95f,1.25f+Mathf.Sin(angle)*1.55f,0);
+                orbit[i].localScale=Vector3.one*(Guarded?1.1f:.65f);
+                orbit[i].GetComponent<SpriteRenderer>().color=fire;
+            }
+            if(Active && Time.time>=nextPulse)
+            {
+                nextPulse=Time.time+2.6f-.45f*Phase;
+                Game.Effects.Pulse(Body.position,2.1f,fire);
+            }
             if(!Active)
             {
                 var p=Game.Player.Body.position;
-                if(p.y>46&&p.y<61&&p.x>31&&p.x<55&&CampaignState.AllCrystals)
-                { Active=true; nextAttack=Time.time+1.4f; Game.StartBossFight(); }
+                if(p.y>136&&p.y<151&&p.x>31&&p.x<55&&CampaignState.AllCrystals)
+                { Active=true; Game.Shake(.26f); Game.Effects.Pulse(Body.position,5,fire); nextAttack=Time.time+1.4f; Game.StartBossFight(); }
                 return;
             }
             if(Phase>lastPhase)
             {
                 if(lastPhase==1) foreach(var f in Game.Features) if(f.Plan.Kind==FeatureKind.Ward) f.AwakenWard();
-                lastPhase=Phase; Game.Sound("aviso_custodio");
-                Game.Toast(Phase==2?"FASE II · rompe los dos sellos laterales para retirar su armadura.":"FASE III · los mandobles se encadenan. Esquiva y espera su recuperación.",4);
+                lastPhase=Phase; Visual.color=fire; Game.Shake(.28f); Game.Effects.Pulse(Body.position,6,fire);
+                Game.DropPotion(Game.Player.Body.position,2);
+                Game.Sound("aviso_custodio");
+                Game.Toast(Phase==2?"FASE II · rompe los dos sellos laterales para retirar su armadura.":"FASE III · los mandobles se encadenan. Esquiva y espera su recuperación.",2);
                 Game.Burst(transform.position,new Color(.8f,.4f,1),35);
             }
             if(!busy&&Time.time>=nextAttack) StartCoroutine(AttackPattern());
@@ -95,6 +124,9 @@ namespace ShadowDungeon.SprintDaniel
                 yield return new WaitForSeconds(.95f); if(Dead) yield break;
                 Presentation.Pose(direction,.25f);
                 Game.Effects.Slash(Body.position,direction,new Color(1,.62f,.3f),2.2f);
+                hammer.transform.localPosition=(Vector3)direction*1.7f;
+                hammer.transform.Rotate(0,0,102);
+                Game.Effects.Pulse(impact,2.1f,Color.yellow);
                 Game.Effects.Impact(impact,new Color(1,.7f,.4f));
                 Game.Burst(impact,new Color(1,.53f,.2f),28); Game.Shake(.2f); Game.Sound("mandoble");
                 if(Vector2.Distance(Game.Player.Body.position,impact)<1.85f&&Game.LineClear(impact,Game.Player.Body.position)) Game.Player.TakeHit(2,impact,6);
@@ -109,6 +141,7 @@ namespace ShadowDungeon.SprintDaniel
             yield return new WaitForSeconds(.95f); if(Dead) yield break;
             ShootWave(pattern*13);
             if(Phase>=2) { yield return new WaitForSeconds(.5f); if(!Dead) ShootWave(pattern*13+22.5f); }
+            if(Phase==3) { yield return new WaitForSeconds(.55f); if(!Dead) ShootWave(pattern*13+45); }
         }
         IEnumerator Dash()
         {
@@ -121,7 +154,7 @@ namespace ShadowDungeon.SprintDaniel
             for(float t=0;t<.7f;t+=Time.fixedDeltaTime)
             {
                 Vector2 next=Body.position+direction*.8f;
-                if(next.x<32||next.x>54||next.y<46||next.y>60||!Game.Walkable(Vector2Int.FloorToInt(next))) break;
+                if(next.x<32||next.x>54||next.y<136||next.y>150||!Game.Walkable(Vector2Int.FloorToInt(next))) break;
                 forcedVelocity=direction*7;
                 if(Vector2.Distance(Body.position,Game.Player.Body.position)<1.2f) Game.Player.TakeHit(2,Body.position,5);
                 if(Mathf.FloorToInt(t*50)%5==0) Game.Effects.Echo(Visual,.25f);
@@ -137,7 +170,7 @@ namespace ShadowDungeon.SprintDaniel
             var marks=new[]{center,center+new Vector2(2.7f,1),center+new Vector2(-2.7f,-1)};
             for(int i=0;i<marks.Length;i++)
             {
-                marks[i]=new Vector2(Mathf.Clamp(marks[i].x,32.5f,53.5f),Mathf.Clamp(marks[i].y,46.5f,59.5f));
+                marks[i]=new Vector2(Mathf.Clamp(marks[i].x,32.5f,53.5f),Mathf.Clamp(marks[i].y,136.5f,149.5f));
                 Game.Telegraph(marks[i],1.25f,1.1f+i*.18f,new Color(.8f,.45f,1,.4f));
             }
             Game.Sound("aviso_custodio");
@@ -145,6 +178,7 @@ namespace ShadowDungeon.SprintDaniel
             foreach(var p in marks)
             {
                 if(Dead) yield break;
+                Game.Effects.Pulse(p,1.4f,new Color(.8f,.48f,1));
                 Game.Effects.Impact(p,new Color(.85f,.6f,1)); Game.Burst(p,new Color(.75f,.45f,1),22); Game.Sound("onda_sello");
                 if(Vector2.Distance(p,Game.Player.Body.position)<1.25f) Game.Player.TakeHit(1,p);
                 yield return new WaitForSeconds(.18f);
@@ -162,13 +196,39 @@ namespace ShadowDungeon.SprintDaniel
             }
         }
         public override bool TakeHit(int amount,Vector2 origin,float force=4)
-        { return Active&&base.TakeHit(Guarded?Mathf.Max(1,amount/2):amount,origin,0); }
+        {
+            if(!Active || Guarded || Phase>lastPhase) return false;
+            int floor=Phase==1?MaxHealth*2/3:Phase==2?MaxHealth/3:0;
+            return base.TakeHit(Mathf.Min(amount,Health-floor),origin,0);
+        }
         protected override void Die()
         {
             StopAllCoroutines(); Body.linearVelocity=Vector2.zero;
             Game.Burst(transform.position,new Color(1,.8f,.35f),60);
             Game.Sound("muerte_custodio"); Visual.enabled=false; hammer.enabled=shield.enabled=false;
-            Game.FinishCampaign();
+            Active=false; GetComponent<CircleCollider2D>().enabled=false;
+            crown.enabled=false;
+            foreach(var gem in orbit) gem.gameObject.SetActive(false);
+            foreach(var shot in FindObjectsByType<SealProjectile>(FindObjectsSortMode.None)) Destroy(shot.gameObject);
+            Game.UI.HideBoss();
+            Game.Audio.SetMusic("santuario",1.3f);
+            Game.Player.Heal(6);
+            StartCoroutine(Dawn());
+        }
+        IEnumerator Dawn()
+        {
+            Game.Effects.Death(Visual);
+            Game.Shake(.32f);
+            for(int i=0;i<3;i++)
+            {
+                Game.Effects.Pulse(Body.position,3+i*2,new Color(1,.8f,.4f));
+                Game.Burst(Body.position,Color.yellow,28);
+                yield return new WaitForSeconds(.38f);
+            }
+            foreach(var door in Game.Features)
+                if(door.Plan.Kind==FeatureKind.Door && door.Plan.Id=="dawn") door.OpenDoor(false);
+            Game.Sound("portal");
+            Game.Toast("El juramento se ha roto.\nSube al Santuario y cruza la puerta del amanecer.",5);
         }
     }
 }
