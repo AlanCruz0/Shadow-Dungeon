@@ -1,4 +1,4 @@
-SHADOW DUNGEON · EL ÚLTIMO JURAMENTO · EXPANSIÓN DANIEL 1.2
+SHADOW DUNGEON · EL ÚLTIMO JURAMENTO · DANIEL 1.3
 
 Descomprime TODO el ZIP y abre ShadowDungeon.exe.
 Conserva todas las carpetas y bibliotecas junto al ejecutable.
@@ -6,9 +6,10 @@ Para jugar no necesitas instalar Unity ni Python.
 
 CONTROLES
 WASD / flechas: caminar en ocho direcciones
-Espacio: un golpe por pulsación; puedes pulsar rápidamente
+Mouse: apuntar sin tener que caminar hacia el objetivo
+Clic izquierdo / Espacio: un golpe hacia el cursor por pulsación; puedes pulsar rápidamente
 E: leer, activar mecanismos, abrir y empujar bloques
-Shift: esquiva breve
+Shift: esquiva según WASD/flechas; el mouse no desvía la esquiva
 Tab: mapa descubierto
 Esc: pausa / cerrar lectura
 R: reintentar después de caer
@@ -31,5 +32,6 @@ El santuario anterior al jefe permite reintentar desde allí.
 
 28 salas, 41 enemigos y seis temas musicales.
 Código: https://github.com/AlanCruz0/Shadow-Dungeon/tree/SPRINT-DANIEL-COMBATE-AUDIO
+Descarga: https://github.com/AlanCruz0/Shadow-Dungeon/releases/tag/sprint-daniel-v1.3.0
 Gráficos: Dungeon Tale, de NullTale. Fuente y sonidos heredados: Kenney (CC0).
 Música y efectos nuevos: composiciones y síntesis originales.

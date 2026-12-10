@@ -146,10 +146,12 @@ Música y efectos de la versión 1.1: composiciones y síntesis originales.
 Los recursos conservan sus licencias y atribuciones originales.
 
 
-## Resultado de la versión 1.2
+## Resultado de la versión 1.3
 
-Exportación de Windows: 0 errores. Comprobaciones de integración: 103 aprobadas, 0 errores.
+Exportación de Windows: 0 errores. Comprobaciones de integración: 122 aprobadas, 0 errores.
 El informe y las capturas de la ejecución se conservan en Docs/Validation y Docs/Screenshots.
 La primera entrega (1.0) tenía 50 comprobaciones y la 1.1 tenía 74. La 1.2 amplía
 la cobertura a mecanismos nuevos, avisos, cuatro roles enemigos, ataques simultáneos,
 vasijas, recompensas, objetivos del HUD y las tres fases del Custodio.
+La 1.2 aprobó 103 comprobaciones. La 1.3 añade 19 de apuntado con cursor, clic,
+movimiento independiente, esquiva y cierre de menús; ver APUNTADO_CURSOR.md.

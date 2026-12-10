@@ -6,11 +6,11 @@ Meraz, aprendiz de guardián, queda atrapado tras romperse un sello antiguo. Par
 
 ## Jugar
 
-**[Descargar el juego para Windows · Expansión Daniel 1.2](https://github.com/AlanCruz0/Shadow-Dungeon/releases/download/sprint-daniel-v1.2.0/ShadowDungeon-Expansion-Daniel-v1.2-Windows.zip)**
+**[Descargar el juego para Windows · Daniel 1.3](https://github.com/AlanCruz0/Shadow-Dungeon/releases/download/sprint-daniel-v1.3.0/ShadowDungeon-Daniel-v1.3-Windows.zip)**
 
 Descomprimir todo el ZIP y abrir **ShadowDungeon.exe**. No hace falta instalar
 Unity ni descargar el código. Conservar todas las carpetas y bibliotecas junto
-al ejecutable. [Notas y archivos de la versión](https://github.com/AlanCruz0/Shadow-Dungeon/releases/tag/sprint-daniel-v1.2.0).
+al ejecutable. [Notas y archivos de la versión](https://github.com/AlanCruz0/Shadow-Dungeon/releases/tag/sprint-daniel-v1.3.0).
 
 Abrir **Assets/SprintDaniel/Scenes/SD_Menu.unity** y presionar Play.
 
@@ -21,9 +21,10 @@ Editor configurado: **Unity 6000.3.15f1**. URP 17.3.0 e Input System 1.20.0.
 | Control | Acción |
 | --- | --- |
 | WASD / flechas | Movimiento en ocho direcciones, con diagonal normalizada |
-| Espacio | Un nuevo golpe por cada pulsación, sin enfriamiento |
+| Mouse | Apuntar independientemente del movimiento |
+| Clic izquierdo / Espacio | Un golpe hacia el cursor por cada pulsación, sin enfriamiento |
 | E | Leer, abrir, activar y empujar bloques |
-| Shift | Esquiva breve con recuperación |
+| Shift | Esquiva en la dirección del movimiento, con recuperación |
 | Tab | Mapa de la zona descubierta |
 | Esc | Pausa y cierre de lectura/mapa |
 | R | Reintentar tras la derrota o desde pausa |
@@ -31,9 +32,15 @@ Editor configurado: **Unity 6000.3.15f1**. URP 17.3.0 e Input System 1.20.0.
 
 Llaves, cristales y frascos de curación se recogen al acercarse. El menú permite iniciar una aventura nueva o continuar desde la última zona visitada. El santuario previo al jefe guarda un punto de reintento durante la partida.
 
-## Combate y audio · versión 1.1
+## Apuntado con cursor · versión 1.3
 
-Cada pulsación de Espacio reinicia el golpe y su animación. El personaje puede moverse y atacar en diagonal a velocidad normal. Se conserva la protección del jugador al recibir daño.
+El personaje y la espada apuntan hacia el cursor, incluso estando quieto o
+caminando en sentido contrario. Clic izquierdo y Espacio ejecutan el mismo golpe;
+cada pulsación reinicia la animación y permite cambiar de objetivo inmediatamente.
+La esquiva sigue las teclas de movimiento y conserva su rumbo durante el impulso.
+Se conservan las diagonales normalizadas y la protección al recibir daño.
+
+[Controles y funcionamiento del apuntado](Docs/APUNTADO_CURSOR.md)
 
 Hay seis temas musicales: menú, Entrada, Cripta, Santuario y dos fases del Custodio. Los efectos diferencian impactos, muertes, pociones, cristales, puertas y acertijos. Música y efectos se ajustan por separado desde **Sonido** en el menú o la pausa.
 
@@ -103,11 +110,13 @@ Se verifican las diagonales en ambos órdenes de pulsación, el spam de espada, 
 
 La validación escribe un informe JSON. El argumento de capturas requiere ejecutar con una ventana visible para que Windows dibuje el juego. Las comprobaciones no escriben el checkpoint del usuario. El modo normal de juego no activa estas pruebas.
 
-Versión 1.2 verificada en el ejecutable de Windows: **103 comprobaciones aprobadas,
+Versión 1.3 verificada en el ejecutable de Windows: **122 comprobaciones aprobadas,
 0 errores**. El informe está en Docs/Validation/CampaignRuntimeChecks.json.
 Incluye faros, válvulas, brasas, observatorio, vasijas, el límite real de ataques
 simultáneos, las tres fases del jefe y los cuatro patrones, además de los
 sistemas de combate, movimiento y audio de la versión anterior.
+La cobertura de 1.3 añade mira en reposo, movimiento opuesto al golpe, clic y
+Espacio alternados, daño dirigido, esquiva independiente y clics en la pausa.
 
 ## Créditos
 

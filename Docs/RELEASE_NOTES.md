@@ -1,4 +1,24 @@
-# Shadow Dungeon · Expansión Daniel 1.2
+# Shadow Dungeon · Daniel 1.3 · Espada hacia el cursor
+
+- El cursor dirige la mirada y el golpe, independientemente de WASD/flechas.
+- Clic izquierdo y Espacio ejecutan la espada, con un nuevo golpe por pulsación.
+- Se puede atacar estando quieto o caminando en sentido contrario a la mira.
+- La espada equipada muestra su orientación. Se conservan estela, impacto y sonido.
+- La esquiva usa la dirección de movimiento; mover el mouse no curva su recorrido.
+- Los menús y la pausa no arrastran clics de interfaz a golpes accidentales.
+- Tutorial, pausa, controles y archivo LEEME actualizados.
+
+Descomprimir todo el ZIP y abrir ShadowDungeon.exe. No se necesita Unity ni Python.
+
+WASD/flechas: caminar. Mouse: apuntar. Clic izquierdo / Espacio: espada.
+E: interactuar. Shift: esquiva. Tab: mapa. Esc: pausa.
+
+Rama: SPRINT-DANIEL-COMBATE-AUDIO en AlanCruz0/Shadow-Dungeon.
+El informe actualizado de comprobaciones está en Docs/Validation.
+Exportación Windows sin errores. Recorrido completo: 122 comprobaciones
+aprobadas, cero errores; incluye las nuevas entradas de mouse y teclado.
+
+## Campaña incluida desde 1.2
 
 Campaña ampliada de tres zonas para Windows: Entrada, Cripta y Santuario.
 
@@ -32,7 +52,7 @@ Las entregas anteriores están incluidas en esta rama.
 Unity 6000.3.15f1. El repositorio incluye el informe del recorrido de integración
 en Docs/Validation, capturas del ejecutable y el catálogo técnico de audio.
 El generador de la música y los efectos está en Tools/generate_campaign_audio.py.
-Exportación Windows: 0 errores. Integración: 103 comprobaciones aprobadas,
+Exportación Windows: 0 errores. Integración actual: 122 comprobaciones aprobadas,
 0 errores. Se verificaron también la integridad del ZIP y su copia en Descargas.
 
 La duración de los recorridos ampliados y su dificultad todavía deben medirse

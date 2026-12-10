@@ -31,6 +31,7 @@ namespace ShadowDungeon.SprintDaniel
         public bool Automated;
         public bool Initialized { get; private set; }
         Camera gameCamera;
+        public Camera ViewCamera { get { return gameCamera; } }
         public CampaignAudio Audio { get; private set; }
         public CampaignEffects Effects { get; private set; }
         readonly HashSet<ShadowActor> attackingEnemies=new HashSet<ShadowActor>();
@@ -353,7 +354,7 @@ namespace ShadowDungeon.SprintDaniel
         public void Defeat() { Status=CampaignStatus.Defeated; Time.timeScale=0; Sound("derrota"); UI.ShowDefeat(); }
         public void Pause() { if(!CanPlay) return; Status=CampaignStatus.Paused; Time.timeScale=0; UI.ShowPause(); }
         public void PauseForDialog() { if(CanPlay) { Status=CampaignStatus.Paused; Time.timeScale=0; } }
-        public void Resume() { if(Status!=CampaignStatus.Paused) return; UI.HideModal(); Status=CampaignStatus.Playing; Time.timeScale=1; }
+        public void Resume() { if(Status!=CampaignStatus.Paused) return; UI.HideModal(); Player.ResetAttackInput(); Status=CampaignStatus.Playing; Time.timeScale=1; }
         public void Retry()
         {
             CampaignState.PrepareRetry(levelIndex); Time.timeScale=1;

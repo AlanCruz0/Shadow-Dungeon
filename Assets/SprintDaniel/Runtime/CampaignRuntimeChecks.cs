@@ -23,6 +23,9 @@ namespace ShadowDungeon.SprintDaniel
         string output;
         bool capture;
         Keyboard testKeyboard;
+        Mouse testMouse;
+        readonly List<Mouse> physicalMice=new List<Mouse>();
+        Vector2? aimTarget;
         DungeonGame Game { get { return DungeonGame.Current; } }
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Bootstrap()
@@ -41,6 +44,11 @@ namespace ShadowDungeon.SprintDaniel
             InputSystem.settings.backgroundBehavior=InputSettings.BackgroundBehavior.IgnoreFocus;
             runner.testKeyboard=InputSystem.AddDevice<Keyboard>("CampaignValidationKeyboard");
             runner.testKeyboard.MakeCurrent();
+            foreach(var mouse in InputSystem.devices.OfType<Mouse>().ToArray())
+                if(mouse.enabled) { runner.physicalMice.Add(mouse); InputSystem.DisableDevice(mouse); }
+            runner.testMouse=InputSystem.AddDevice<Mouse>("CampaignValidationMouse");
+            runner.testMouse.MakeCurrent();
+            InputSystem.onAfterUpdate+=runner.TrackTestCursor;
             Screen.SetResolution(1280,720,FullScreenMode.Windowed);
         }
         void OnLog(string text,string stack,LogType type)
@@ -49,17 +57,18 @@ namespace ShadowDungeon.SprintDaniel
         }
         IEnumerator Start()
         {
-            var sequence=Run();
-            while(true)
+            var sequences=new Stack<IEnumerator>(); sequences.Push(Run());
+            while(sequences.Count>0)
             {
                 object next;
                 try
                 {
-                    if(!sequence.MoveNext()) break;
+                    var sequence=sequences.Peek();
+                    if(!sequence.MoveNext()) { sequences.Pop(); continue; }
                     next=sequence.Current;
                 }
                 catch(Exception e) { report.errors.Add(e.ToString()); Finish(false); yield break; }
-                yield return next;
+                if(next is IEnumerator nested) sequences.Push(nested); else yield return next;
             }
             Finish(report.errors.Count==0);
         }
@@ -68,7 +77,10 @@ namespace ShadowDungeon.SprintDaniel
             report.status=success?"PASS":"FAIL"; report.utc=DateTime.UtcNow.ToString("O");
             File.WriteAllText(Path.Combine(output,"CampaignRuntimeChecks.json"),JsonUtility.ToJson(report,true));
             Application.logMessageReceived-=OnLog;
+            InputSystem.onAfterUpdate-=TrackTestCursor;
             if(testKeyboard!=null) InputSystem.RemoveDevice(testKeyboard);
+            if(testMouse!=null) InputSystem.RemoveDevice(testMouse);
+            foreach(var mouse in physicalMice) if(mouse.added) InputSystem.EnableDevice(mouse);
             Debug.Log("SPRINT_DANIEL_SELF_TEST_"+report.status+": "+report.checks.Count+" comprobaciones; "+report.errors.Count+" errores.");
             Application.Quit(success?0:1);
         }
@@ -130,6 +142,108 @@ namespace ShadowDungeon.SprintDaniel
             yield return new WaitForSecondsRealtime(.025f);
             InputSystem.QueueStateEvent(testKeyboard,new KeyboardState());
             yield return new WaitForSecondsRealtime(.025f);
+        }
+        IEnumerator AimAt(Vector2 world)
+        {
+            aimTarget=world;
+            yield return new WaitForSecondsRealtime(.35f);
+            Vector2 screen=Game.ViewCamera.WorldToScreenPoint(world);
+            InputSystem.QueueStateEvent(testMouse,new MouseState{position=screen});
+            yield return null;
+        }
+        void TrackTestCursor()
+        {
+            // Fixture teleports move the camera. Keep the test pointer on the chosen
+            // world target while still exercising the real screen-to-world input path.
+            if(!aimTarget.HasValue||testMouse==null||Game==null||Game.ViewCamera==null) return;
+            InputState.Change(testMouse.position,(Vector2)Game.ViewCamera.WorldToScreenPoint(aimTarget.Value));
+        }
+        IEnumerator Click(float hold=.05f,MouseButton button=MouseButton.Left)
+        {
+            Vector2 screen=testMouse.position.ReadValue();
+            InputSystem.QueueStateEvent(testMouse,new MouseState{position=screen}.WithButton(button));
+            yield return new WaitForSecondsRealtime(hold);
+            InputSystem.QueueStateEvent(testMouse,new MouseState{position=screen});
+            yield return new WaitForSecondsRealtime(.04f);
+        }
+        IEnumerator CheckCursorCombat()
+        {
+            FreezeEnemies(); MovePlayer(LevelDesign.Center(Game.Design.Spawn));
+            Game.Player.Automated=false;
+            yield return AimAt(Game.Player.Body.position+Vector2.up*.3f+Vector2.right*4);
+            Check(Game.Player.Facing.x>.98f&&!Game.Player.Visual.flipX,"El cursor orienta al personaje a la derecha estando quieto");
+            yield return AimAt(Game.Player.Body.position+Vector2.up*.3f+Vector2.left*4);
+            Check(Game.Player.Facing.x<-.98f&&Game.Player.Visual.flipX,"El cursor gira al personaje a la izquierda sin caminar");
+            yield return AimAt(Game.Player.Body.position+Vector2.up*4);
+            Check(Game.Player.Facing.y>.98f,"El cursor permite apuntar verticalmente hacia arriba");
+            yield return AimAt(Game.Player.Body.position+new Vector2(3.5f,-3.2f));
+            Check(Game.Player.Facing.x>.6f&&Game.Player.Facing.y<-.6f,"La mira admite direcciones diagonales libres");
+            Vector2 previousAim=Game.Player.Facing;
+            yield return AimAt(Game.Player.Body.position+Vector2.up*.3f);
+            Check(Vector2.Dot(previousAim,Game.Player.Facing)>.99f,"El cursor sobre el personaje conserva una dirección válida y estable");
+            yield return AimAt(Game.Player.Body.position+Vector2.up*.3f+Vector2.right*5);
+            InputSystem.QueueStateEvent(testKeyboard,new KeyboardState(Key.A));
+            yield return new WaitForSecondsRealtime(.08f);
+            InputSystem.QueueStateEvent(testMouse,new MouseState{position=testMouse.position.ReadValue()}.WithButton(MouseButton.Left));
+            yield return new WaitForSecondsRealtime(.04f);
+            Check(Game.Player.Body.linearVelocity.x<-3&&Game.Player.LastAttackDirection.x>.9f,"Se puede caminar a la izquierda y golpear a la derecha con clic");
+            InputSystem.QueueStateEvent(testKeyboard,new KeyboardState());
+            InputSystem.QueueStateEvent(testMouse,new MouseState{position=testMouse.position.ReadValue()});
+            yield return new WaitForSecondsRealtime(.08f);
+            InputSystem.QueueStateEvent(testKeyboard,new KeyboardState(Key.A,Key.LeftShift));
+            yield return new WaitForSecondsRealtime(.055f);
+            Check(Game.Player.Body.linearVelocity.x<-7.5f&&Game.Player.Facing.x>.9f,"La esquiva sigue el movimiento y no la dirección del cursor");
+            InputSystem.QueueStateEvent(testKeyboard,new KeyboardState());
+            yield return new WaitForSecondsRealtime(.25f);
+            var target=new GameObject("Objetivo de puntería con cursor").AddComponent<ShadowActor>();
+            target.transform.position=new Vector2(30.5f,12.5f);
+            target.Initialize(Game,Game.assets.Sprite("Char_Trader"),30);
+            target.enabled=false; target.Body.constraints=RigidbodyConstraints2D.FreezeAll;
+            MovePlayer((Vector2)target.transform.position+Vector2.right*1.2f);
+            yield return AimAt((Vector2)target.transform.position+Vector2.up*.2f);
+            Vector2 stationary=Game.Player.Body.position;
+            int count=Game.Player.AttackCount,health=target.Health;
+            yield return Click();
+            Check(Game.Player.AttackCount==count+1&&target.Health==health-2,"Clic izquierdo golpea y causa daño hacia el cursor");
+            Check(Vector2.Distance(stationary,Game.Player.Body.position)<.02f,"Apuntar y golpear no desplaza al personaje");
+            count=Game.Player.AttackCount; health=target.Health;
+            yield return RapidPress(Key.Space); yield return Click(.025f); yield return Click(.025f);
+            Check(Game.Player.AttackCount==count+3,"Espacio y dos clics rápidos generan tres golpes: "+(Game.Player.AttackCount-count));
+            Check(target.Health==health-6,"Cada golpe de la secuencia mixta causa daño: "+(health-target.Health));
+            Check(Game.Player.Swinging&&Game.Player.SwordVisible,"El último clic reinicia el arco animado de la espada");
+            yield return CaptureFrame("02d-espada-cursor");
+            count=Game.Player.AttackCount;
+            InputSystem.QueueStateEvent(testKeyboard,new KeyboardState(Key.Space));
+            InputSystem.QueueStateEvent(testMouse,new MouseState{position=testMouse.position.ReadValue()}.WithButton(MouseButton.Left));
+            yield return new WaitForSecondsRealtime(.04f);
+            InputSystem.QueueStateEvent(testKeyboard,new KeyboardState());
+            InputSystem.QueueStateEvent(testMouse,new MouseState{position=testMouse.position.ReadValue()});
+            yield return new WaitForSecondsRealtime(.05f);
+            Check(Game.Player.AttackCount==count+1,"Clic y Espacio simultáneos producen un solo golpe");
+            count=Game.Player.AttackCount; yield return Click(.3f);
+            Check(Game.Player.AttackCount==count+1,"Mantener el clic no crea ataques automáticos");
+            count=Game.Player.AttackCount; yield return Click(.05f,MouseButton.Right);
+            Check(Game.Player.AttackCount==count,"El botón derecho no activa la espada");
+            health=target.Health;
+            yield return AimAt(Game.Player.Body.position+Vector2.right*5);
+            yield return Press(Key.Space);
+            Check(target.Health==health&&Game.Player.LastAttackDirection.x>.9f,"Espacio respeta el cursor y no daña un enemigo situado detrás");
+            count=Game.Player.AttackCount;
+            Game.UI.ToggleMap(); yield return Click();
+            Check(Game.UI.MapOpen&&Game.Player.AttackCount==count,"El clic sobre el mapa pausado no ataca");
+            Game.UI.CloseDialog(); yield return new WaitForSecondsRealtime(.08f);
+            aimTarget=null;
+            Game.Pause(); yield return null;
+            var resume=FindObjectsByType<UnityEngine.UI.Button>(FindObjectsSortMode.None).First(b=>b.name=="CONTINUAR");
+            InputSystem.QueueStateEvent(testMouse,new MouseState{position=(Vector2)resume.transform.position});
+            yield return null; yield return Click(.08f);
+            Check(Game.CanPlay&&Game.Player.AttackCount==count,"Clic en Continuar reanuda sin provocar un golpe accidental");
+            yield return AimAt((Vector2)target.transform.position+Vector2.up*.2f);
+            yield return Click();
+            Check(Game.Player.AttackCount==count+1,"La espada vuelve a responder tras cerrar la pausa");
+            Game.Player.Automated=true; Destroy(target.gameObject);
+            aimTarget=null;
+            MovePlayer(LevelDesign.Center(Game.Design.Spawn));
         }
         IEnumerator CheckDiagonal(Key first,Key second,string description)
         {
@@ -204,6 +318,7 @@ namespace ShadowDungeon.SprintDaniel
             Game.UI.CloseDialog(); Check(Time.timeScale==1&&Game.CanPlay,"Cerrar los ajustes restaura la simulación");
             Game.UI.ToggleMap(); Check(Game.UI.MapOpen&&Time.timeScale==0,"El mapa se abre con la partida detenida");
             Game.UI.CloseDialog(); Check(Game.CanPlay&&!Game.UI.MapOpen,"Cerrar el mapa devuelve el control");
+            yield return CheckCursorCombat();
             int health=Game.Player.Health;
             Check(Game.Player.TakeHit(1,Game.Player.transform.position+Vector3.right),"El jugador recibe daño");
             Check(!Game.Player.TakeHit(1,Game.Player.transform.position+Vector3.right)&&Game.Player.Health==health-1,"La invulnerabilidad evita daño repetido");
@@ -216,6 +331,7 @@ namespace ShadowDungeon.SprintDaniel
             MovePlayer((Vector2)enemy.transform.position+Vector2.up*1.2f);
             Game.Player.Automated=false;
             yield return Press(Key.S,.08f);
+            yield return AimAt((Vector2)enemy.transform.position+Vector2.up*.2f);
             int before=enemy.Health;
             yield return Press(Key.Space);
             Game.Player.Automated=true;
@@ -237,6 +353,7 @@ namespace ShadowDungeon.SprintDaniel
             MovePlayer((Vector2)dummy.transform.position+Vector2.up*1.2f);
             Game.Player.Automated=false;
             yield return Press(Key.S,.08f);
+            yield return AimAt((Vector2)dummy.transform.position+Vector2.up*.2f);
             int strikes=Game.Player.AttackCount,swordSounds=audio.Count("espada");
             yield return RapidPress(Key.Space);
             yield return RapidPress(Key.Space);
@@ -244,13 +361,13 @@ namespace ShadowDungeon.SprintDaniel
             Check(Game.Player.AttackCount==strikes+3,"Tres pulsaciones rápidas generan tres golpes");
             Check(dummy.Health==14,"Cada golpe rápido causa daño, sin invulnerabilidad artificial del enemigo");
             Check(audio.Count("espada")==swordSounds+3,"Cada pulsación rápida reproduce un nuevo sonido de espada");
-            Check(Game.Player.SwordVisible,"La última pulsación reinicia la animación de espada");
+            Check(Game.Player.SwordVisible&&Game.Player.Swinging,"La última pulsación reinicia la animación de espada");
             yield return CaptureFrame("02c-estela-espada");
             Game.Player.Automated=true; Destroy(dummy.gameObject);
             Check(Game.Effects.Slashes>=strikes+3,"Los golpes producen estelas de ataque visibles");
             var urn=Feature(FeatureKind.Urn);
             MovePlayer((Vector2)urn.transform.position+Vector2.down*1.2f);
-            Game.Player.Automated=false; yield return Press(Key.W,.08f); yield return Press(Key.Space);
+            Game.Player.Automated=false; yield return Press(Key.W,.08f); yield return AimAt(urn.transform.position); yield return Press(Key.Space);
             Game.Player.Automated=true;
             Check(urn.Collected,"La espada rompe vasijas reales del escenario");
             var faros=Game.Features.Where(f=>f.Plan.Kind==FeatureKind.Brazier).ToArray();

@@ -80,7 +80,7 @@ namespace ShadowDungeon.SprintDaniel
             ButtonAt(canvas,"SALIR",.075f,.097f,.30f,.067f,()=>Application.Quit());
             Label(canvas,"EXPLORACIÓN · ESPADA · ACERTIJOS",.63f,.24f,.32f,.06f,18,ivory,TextAnchor.MiddleCenter);
             Label(canvas,"LA ENTRADA\nLA CRIPTA\nEL SANTUARIO",.66f,.09f,.26f,.14f,21,gold,TextAnchor.MiddleCenter);
-            Label(canvas,"WASD / FLECHAS   ·   ESPACIO   ·   E   ·   SHIFT",.075f,.04f,.56f,.025f,13,new Color(.65f,.65f,.74f));
+            Label(canvas,"WASD / FLECHAS   ·   MOUSE   ·   CLIC / ESPACIO   ·   E   ·   SHIFT",.075f,.04f,.70f,.025f,13,new Color(.65f,.65f,.74f));
             ButtonAt(canvas,"CRÉDITOS",.82f,.025f,.14f,.05f,ShowCredits);
             EventSystem.current.SetSelectedGameObject(first.gameObject);
             CreateFade();
@@ -212,7 +212,7 @@ namespace ShadowDungeon.SprintDaniel
         }
         public void ShowPause()
         {
-            Modal("UN MOMENTO DE SILENCIO","La mazmorra puede esperar.\n\nWASD / flechas · moverte\nEspacio · espada     E · interactuar\nShift · esquiva     Tab · mapa",
+            Modal("UN MOMENTO DE SILENCIO","La mazmorra puede esperar.\n\nWASD / flechas · moverte     Mouse · apuntar\nClic izquierdo / Espacio · espada     E · interactuar\nShift · esquiva según tu movimiento     Tab · mapa",
                 new[]{"CONTINUAR","SONIDO","REINTENTAR ZONA","VOLVER AL MENÚ"},
                 new Action[]{game.Resume,ShowAudioSettings,game.Retry,game.ReturnMenu});
         }
@@ -245,7 +245,7 @@ namespace ShadowDungeon.SprintDaniel
         }
         public void ShowControls()
         {
-            Modal("CÓMO JUGAR","WASD / flechas: movimiento libre, también diagonal.\nEspacio: un golpe por cada pulsación, sin espera.\nE: leer, empujar y abrir. Shift: esquiva breve.\nTab: mapa. Esc: pausa. R: reintentar al caer.\n\nBusca pistas en los diarios. Las trampas avisan antes de activarse.",
+            Modal("CÓMO JUGAR","WASD / flechas: moverte, también en diagonal.\nMouse: apuntar sin cambiar tu movimiento.\nClic izquierdo / Espacio: un golpe por pulsación, sin espera.\nE: interactuar. Shift: esquiva según tu movimiento.\nTab: mapa. Esc: pausa. R: reintentar al caer.\n\nBusca pistas en los diarios. Las trampas avisan antes de activarse.",
                 new[]{"ENTENDIDO"},new Action[]{CloseDialog});
         }
         public void ShowAudioSettings()
