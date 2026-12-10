@@ -14,7 +14,21 @@ namespace ShadowDungeon.SprintDaniel
         RectInt bounds;
         int round, trial, pickups, killsSinceDrop;
         float waveAt, endAt, nextMark;
-        GameObject spark;
+        GameObject spark, glyph;
+        public Vector2 GlyphPoint => glyph.transform.position;
+        public bool HasGlyph => glyph!=null;
+        public bool HitGlyph(Vector2 point)
+        {
+            if(!HasGlyph || Vector2.Distance(point,GlyphPoint)>.68f) return false;
+            Effects.Pulse(GlyphPoint,2,Color.cyan);
+            Destroy(glyph);
+            glyph=null;
+            Sound("acertijo");
+            Toast("Runa rota. El pulso de hielo detiene a la guardia.",2);
+            foreach(var enemy in Enemies)
+                if(enemy!=null && enemy.Encounter==Battle) enemy.Freeze();
+            return true;
+        }
         DungeonFeature prize;
         string Exploration => levelIndex==0?"entrada":levelIndex==1?"cripta":"santuario";
         public bool Released(string id) => released.Contains(id);
@@ -57,10 +71,23 @@ namespace ShadowDungeon.SprintDaniel
                 if (f.Plan.Kind==FeatureKind.Door && f.Plan.Id==id) f.OpenDoor(false);
         }
 
+        float dangerUntil;
+        public void AlertCombat()
+        {
+            if(InTrial || (Boss!=null && Boss.Active)) return;
+            dangerUntil=Time.time+3;
+            Audio.SetMusic("grieg",.25f);
+        }
+
         void UpdateTrials()
         {
             if (!InTrial)
             {
+                if(Boss==null || !Boss.Active)
+                {
+                    if(Enemies.Exists(e=>e!=null && e.Engaged)) AlertCombat();
+                    else if(Time.time>=dangerUntil) Audio.SetMusic(Exploration,.85f);
+                }
                 if (levelIndex==1 && (CampaignState.CrystalMask&3)==3 && !DoorOpen("fragments")) OpenGate("fragments");
                 if (levelIndex==2 && CampaignState.AllCrystals && !DoorOpen("temple")) OpenGate("temple");
                 var cell=Vector2Int.FloorToInt(Player.Body.position);
@@ -101,7 +128,7 @@ namespace ShadowDungeon.SprintDaniel
                 if (enemy!=null && !enemy.Dead && enemy.Encounter==Battle) living++;
             if (living==0 && (Time.time>=waveAt || (prize==null && CampaignState.Seconds>=endAt && pickups>=Goal)))
             {
-                if (prize!=null ? round>=2+prize.Plan.Value : CampaignState.Seconds>=endAt && pickups>=Goal)
+                if (prize!=null ? round>=2+prize.Plan.Value : CampaignState.Seconds>=endAt && pickups>=Goal && !HasGlyph)
                 {
                     CompleteTrial();
                     return;
@@ -109,7 +136,7 @@ namespace ShadowDungeon.SprintDaniel
                 if (prize!=null || CampaignState.Seconds<endAt) SpawnWave();
                 else waveAt=Time.time+.5f;
             }
-            TrialHint=prize!=null
+            TrialHint=HasGlyph?"RUNA AZUL   ·   Apunta y dispara con clic derecho    /    Luces "+pickups+" de "+Goal:prize!=null
                 ? "CRISTAL   /   Oleada "+round+" de "+(2+prize.Plan.Value)+"    ·    Derrota a los guardianes"
                 : "TRAMO "+(trial+1)+" / 5    ·    Luces "+pickups+" / "+Goal+"    ·    "+
                     (endAt>CampaignState.Seconds?"Resiste "+Mathf.CeilToInt(endAt-CampaignState.Seconds)+" s":
@@ -129,7 +156,7 @@ namespace ShadowDungeon.SprintDaniel
                 Burst(door.InteractionPosition,Color.red,10);
             }
             Sound("cerrada");
-            Audio.SetMusic(prize!=null?"grieg":trial%2==0?"boss":"grieg",.65f);
+            Audio.SetMusic("grieg",.24f);
             round=0; waveAt=0; pickups=0; nextMark=Time.time+4;
             if (prize!=null)
             {
@@ -143,8 +170,18 @@ namespace ShadowDungeon.SprintDaniel
                 float remaining=CampaignState.AscentSeconds[levelIndex]-CampaignState.Seconds;
                 endAt=CampaignState.Seconds+Mathf.Max(12,remaining/(LevelDesign.TrialCount-trial));
                 PlaceSpark();
+                if(trial==1 || trial==3)
+                {
+                    Vector2 point=new Vector2(bounds.center.x,bounds.yMax-2.5f);
+                    glyph=SpriteObject("Runa de hielo",assets.Sprite("Item_Dimond"),point,14);
+                    glyph.transform.localScale=Vector3.one*1.8f;
+                    PointLight(glyph.transform,Vector2.zero,3,1.3f,Color.cyan);
+                    var halo=Disk(point,.85f,new Color(.1f,.8f,1,.42f),9);
+                    halo.transform.SetParent(glyph.transform,true);
+                }
                 SpawnWave();
-                Toast("Cada estrella dorada te da 3 s de velocidad.\nResiste y elimina a los guardianes para subir.",2.4f);
+                if(HasGlyph) Toast("Rompe la runa azul del norte con el arco.\nApunta y pulsa clic derecho para congelar a los enemigos.",3);
+                else Toast("Cada estrella dorada te da 3 s de velocidad.\nResiste y elimina a los guardianes para subir.",2.4f);
             }
         }
 
@@ -217,12 +254,36 @@ namespace ShadowDungeon.SprintDaniel
                     (Player.Health>before?"  ·  +1 vida":""),2.2f);
             }
             Battle=null; TrialHint=null; prize=null;
-            Sound("desbloqueo"); Audio.SetMusic(Exploration);
+            Sound("desbloqueo"); dangerUntil=0; Audio.SetMusic(Exploration);
+        }
+
+        public void AwakenChest(DungeonFeature chest)
+        {
+            var room=Design.Rooms.Find(r=>r.Bounds.Contains(chest.Plan.Cell)).Bounds;
+            foreach(int side in new[]{-1,1})
+            {
+                int x=side<0?room.xMin+3:room.xMax-4;
+                int y=room.yMin+3;
+                var plan=new EnemyPlan(x,y,false,Vector2.zero,chest.Plan.Id)
+                {
+                    Role=side<0?EnemyRole.Watcher:EnemyRole.Stalker
+                };
+                var guard=new GameObject("Guardián del cofre").AddComponent<ShadowActor>();
+                guard.transform.position=LevelDesign.Center(plan.Cell);
+                guard.Configure(this,plan);
+                Enemies.Add(guard);
+                Effects.Pulse(guard.Body.position,1.5f,Color.red);
+            }
+            AlertCombat();
+            Sound("aviso_custodio");
+            Toast("Cofre maldito · Vence a ambos guardianes.\\nVuelve a abrirlo con E para conseguir un escudo.",3);
         }
 
         void RewardDefeat(ShadowActor enemy)
         {
             if (enemy.Encounter==Battle && !EncounterAlive(Battle)) waveAt=Mathf.Max(waveAt,Time.time+1.1f);
+            if ((enemy.Encounter=="archivo" || enemy.Encounter=="escriba" || enemy.Encounter=="jardin") && !EncounterAlive(enemy.Encounter))
+                Toast("Maldición rota. Regresa al cofre y pulsa E.",3);
             if (Player.Health>=Player.MaxHealth) return;
             killsSinceDrop++;
             if (Player.Health>2 && killsSinceDrop<2) return;

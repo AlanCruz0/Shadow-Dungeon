@@ -69,6 +69,8 @@ namespace ShadowDungeon.SprintDaniel
     {
         public Vector2 Facing { get; private set; } = Vector2.down;
         public int Keys;
+        public bool Shielded { get; private set; }
+        public void GiveShield() { Shielded=true; }
         public bool Automated;
         public int AttackCount { get; private set; }
         public bool SwordVisible { get { return sword!=null&&sword.enabled; } }
@@ -87,10 +89,12 @@ namespace ShadowDungeon.SprintDaniel
         protected override string HitCue { get { return "dano"; } }
         Animator animator;
         SpriteRenderer sword;
+        public RuneBow Bow { get; private set; }
         DungeonFeature selected;
         public override void Initialize(DungeonGame game,Sprite sprite,int health)
         {
             base.Initialize(game,sprite,health); gameObject.tag="Player";
+            Bow=gameObject.AddComponent<RuneBow>(); Bow.Equip(this);
             animator=Visual.gameObject.AddComponent<Animator>(); animator.runtimeAnimatorController=game.assets.Animation("Hero");
             sword=game.SpriteObject("Espada",game.assets.Sprite("Item_Sword"),transform.position,15).GetComponent<SpriteRenderer>();
             sword.transform.SetParent(transform,true); sword.enabled=false;
@@ -112,6 +116,7 @@ namespace ShadowDungeon.SprintDaniel
             var mouse=Mouse.current;
             bool spaceHeld=k!=null&&k.spaceKey.isPressed;
             bool clickHeld=mouse!=null&&mouse.leftButton.isPressed;
+            if(!waitForAttackRelease && !clickHeld && !spaceHeld) Bow.ReadInput(mouse);
             if(waitForAttackRelease) { if(!spaceHeld&&!clickHeld) waitForAttackRelease=false; }
             else if((k!=null&&k.spaceKey.wasPressedThisFrame)||(mouse!=null&&mouse.leftButton.wasPressedThisFrame)) Attack();
             if(k!=null&&(k.leftShiftKey.wasPressedThisFrame||k.rightShiftKey.wasPressedThisFrame)&&Time.time>=nextDodge)
@@ -148,7 +153,7 @@ namespace ShadowDungeon.SprintDaniel
         void LateUpdate()
         {
             if(sword==null||Game==null||swordSwing!=null) return;
-            sword.enabled=!Dead;
+            sword.enabled=!Dead && !Bow.Visible;
             sword.color=new Color(1,1,1,.85f);
             sword.sortingOrder=Facing.y>.1f?8:15;
             sword.transform.position=transform.position+Vector3.up*.3f+(Vector3)Facing*.55f;
@@ -164,12 +169,12 @@ namespace ShadowDungeon.SprintDaniel
             bool finisher=combo==3;
             Presentation.Pose(Facing,finisher?.29f:.2f);
             if(finisher) Game.Effects.Echo(Visual);
-            Game.Effects.Slash((Vector2)transform.position+Vector2.up*.3f,Facing,finisher?new Color(1,.75f,.25f):new Color(.4f,.88f,1),finisher?1.55f:1.18f,combo==2);
+            Game.Effects.Slash((Vector2)transform.position+Vector2.up*.3f,Facing,finisher?new Color(1,.75f,.25f):new Color(.4f,.88f,1),finisher?1.48f:1.12f,combo==2);
             Vector2 center=(Vector2)transform.position+Vector2.up*.3f+Facing*.78f;
             if(swordSwing!=null) StopCoroutine(swordSwing);
             swordSwing=StartCoroutine(SwingSword(Facing));
             var hit=new HashSet<CombatActor>();
-            foreach(var collider in Physics2D.OverlapCircleAll(center,finisher?.9f:.64f))
+            foreach(var collider in Physics2D.OverlapCircleAll(center,finisher?.85f:.61f))
             {
                 var actor=collider.GetComponent<CombatActor>();
                 if(actor!=null&&actor!=this&&hit.Add(actor)&&Game.LineClear(transform.position,actor.transform.position))
@@ -197,6 +202,15 @@ namespace ShadowDungeon.SprintDaniel
         }
         public override bool TakeHit(int amount,Vector2 origin,float force=4f)
         {
+            if(Shielded && Game.CanPlay && !Dead && Time.time>=immuneUntil)
+            {
+                Shielded=false;
+                immuneUntil=Time.time+.85f;
+                Game.Sound("impacto_metal");
+                Game.Effects.Pulse(Body.position,1.7f,Color.cyan);
+                Game.UI.PotionNotice("El escudo absorbió el golpe.");
+                return false;
+            }
             if(!base.TakeHit(amount,origin,force)) return false;
             Game.Shake(.18f);
             return true;

@@ -19,6 +19,7 @@ namespace ShadowDungeon.SprintDaniel
         SpriteRenderer glow;
         float bob;
         bool lastOccupied;
+        bool Cursed => Plan.Kind==FeatureKind.Chest && (Plan.Id=="archivo" || Plan.Id=="escriba" || Plan.Id=="jardin");
         bool wardAwake;
         public int Durability { get; private set; } = 6;
         public bool WardActive { get { return Plan.Kind==FeatureKind.Ward&&wardAwake&&!Collected; } }
@@ -50,7 +51,7 @@ namespace ShadowDungeon.SprintDaniel
                     case FeatureKind.Rune: return "E · activar "+new[]{"LUNA","SOL","ESTRELLA"}[Plan.Value];
                     case FeatureKind.Exit: return Game.levelIndex==0?"E · subir a la Cripta":Game.levelIndex==1?"E · subir al Templo":"E · cruzar el umbral y salir";
                     case FeatureKind.Checkpoint: return "E · descansar y anclar el recuerdo";
-                    case FeatureKind.Chest: return Open?"E · releer diario":"E · abrir cofre";
+                    case FeatureKind.Chest: return Open?"E · releer diario":Cursed?"E · cofre maldito  /  Vence a dos guardianes por un escudo":"E · abrir cofre";
                     case FeatureKind.Brazier: return "E · encender "+(Plan.Id=="astral"?"sello astral":"faro");
                     case FeatureKind.Valve: return "E · girar válvula del acueducto";
                     case FeatureKind.Shrine: return "E · restaurar vida · un uso";
@@ -93,6 +94,7 @@ namespace ShadowDungeon.SprintDaniel
                 box.isTrigger=plan.Kind==FeatureKind.Ward; solid=box;
                 if(plan.Kind==FeatureKind.Ward) { solid.enabled=false; Visual.enabled=false; }
             }
+            if(Cursed) game.PointLight(transform,Vector2.zero,2.5f,.85f,new Color(1,.14f,.4f));
             if(plan.Kind==FeatureKind.Relic)
             {
                 var animator=Visual.gameObject.AddComponent<Animator>(); animator.runtimeAnimatorController=game.assets.Animation("Coin");
@@ -115,11 +117,8 @@ namespace ShadowDungeon.SprintDaniel
                 box.size=plan.Value==2?new Vector2(.7f,3):plan.Value==1?new Vector2(.7f,2f):new Vector2(3f,.7f);
                 box.offset=plan.Value==2?Vector2.up:plan.Value==1?new Vector2(0,.5f):new Vector2(1,0);
                 Visual.transform.localPosition=box.offset;
-                if(Visual.sprite!=null)
-                {
-                    Vector2 desired=plan.Value==2?new Vector2(1,3):plan.Value==1?new Vector2(1,2):new Vector2(3,1.5f);
-                    Visual.transform.localScale=new Vector3(desired.x/Visual.sprite.bounds.size.x,desired.y/Visual.sprite.bounds.size.y,1);
-                }
+                Visual.sprite=DungeonArt.Gate(plan.Value);
+                Visual.sortingOrder=13;
                 if((plan.Id=="runes"&&CampaignState.HasCrystal(2))||(plan.Id=="weights"&&CampaignState.HasCrystal(0))) OpenDoor(false);
             }
             if(plan.Kind==FeatureKind.Block)
@@ -232,6 +231,22 @@ namespace ShadowDungeon.SprintDaniel
             {
                 case FeatureKind.Sign: Game.Sound("pagina"); Game.UI.Lore(Plan.Text); break;
                 case FeatureKind.Chest:
+                    if(Cursed && !Open)
+                    {
+                        if(!Activated)
+                        {
+                            Activated=true;
+                            Game.AwakenChest(this);
+                            break;
+                        }
+                        if(Game.EncounterAlive(Plan.Id))
+                        {
+                            Game.Toast("Derrota a los guardianes del cofre.",2);
+                            break;
+                        }
+                        player.GiveShield();
+                        Visual.sprite=Game.assets.Sprite("Env_Chess_B");
+                    }
                     if(!Open) { Open=true; player.Heal(2); Game.Sound("cofre"); Game.Burst(transform.position,new Color(1,.8f,.3f),12); }
                     Game.UI.Lore(Plan.Text); break;
                 case FeatureKind.Checkpoint: Rest(player); break;
@@ -364,12 +379,12 @@ namespace ShadowDungeon.SprintDaniel
         {
             if(Open) return;
             Open=true; if(solid!=null) solid.enabled=false;
-            Visual.color=new Color(.45f,.85f,.7f,.24f);
-            if(announce) { Game.Sound("desbloqueo"); Game.Burst(transform.position,Game.Design.Accent,14); Game.Toast("El sello se ha abierto.",2); }
+            Visual.enabled=false;
+            if(announce) { Game.Sound("desbloqueo"); Game.Burst(InteractionPosition,Game.Design.Accent,14); Game.Toast("El sello se ha abierto.",2); }
         }
         public void CloseDoor()
         {
-            Open=false; if(solid!=null) solid.enabled=true; Visual.color=new Color(.9f,.4f,.45f);
+            Open=false; if(solid!=null) solid.enabled=true; Visual.enabled=true; Visual.color=Color.white;
         }
         public bool BlocksCell(Vector2Int cell)
         {

@@ -247,7 +247,8 @@ namespace ShadowDungeon.SprintDaniel
             count=Game.Player.AttackCount; yield return Click(.3f);
             Check(Game.Player.AttackCount==count+1,"Mantener el clic no crea ataques automáticos");
             count=Game.Player.AttackCount; yield return Click(.05f,MouseButton.Right);
-            Check(Game.Player.AttackCount==count,"El botón derecho no activa la espada");
+            Check(Game.Player.AttackCount==count && Game.Player.Bow.Shots==1,"El botón derecho dispara el arco sin activar la espada");
+            yield return new WaitForSeconds(.3f);
             health=target.Health;
             yield return AimAt(Game.Player.Body.position+Vector2.right*5);
             yield return Press(Key.Space);
@@ -291,6 +292,7 @@ namespace ShadowDungeon.SprintDaniel
             yield return null;
             yield return null;
             var doors=Game.Features.Where(f=>f.Plan.Kind==FeatureKind.Door&&f.Plan.Id==id).ToArray();
+            Check(doors.All(d=>d.Visual.enabled && (Vector2)d.Visual.bounds.size==(d.Plan.Value==0?new Vector2(3,1):new Vector2(1,d.Plan.Value+1))),"Puertas completas en "+id);
             Check(doors.Length>=2 && doors.All(f=>!f.Open && !Game.Walkable(f.Plan.Cell)),"Sala sellada "+id);
             Check(Game.Audio.CurrentMusic=="grieg","Música de prueba "+id);
             yield return Capture("prueba-"+id);
@@ -320,6 +322,14 @@ namespace ShadowDungeon.SprintDaniel
                 yield return null; yield return null;
                 Check(Game.InTrial && !Game.DoorOpen("in"+i) && !Game.DoorOpen("out"+i),"Prueba cerrada "+i);
                 if(i==0) yield return Capture("ascenso-"+Game.levelIndex);
+                if(i==1 || i==3)
+                {
+                    var target=Game.GlyphPoint;
+                    MovePlayer(target+Vector2.down*2);
+                    Game.Player.Bow.Fire(Vector2.up);
+                    yield return new WaitForSeconds(.4f);
+                    Check(!Game.HasGlyph,"El arco rompe la runa de hielo");
+                }
                 float timeout=Time.time+120;
                 Time.captureDeltaTime=.1f;
                 while(Game.InTrial && Time.time<timeout)
@@ -467,6 +477,7 @@ namespace ShadowDungeon.SprintDaniel
             MovePlayer((Vector2)watcher.transform.position+Vector2.left*4.8f);
             watcher.enabled=true;
             yield return new WaitForSeconds(.2f);
+            Check(audio.CurrentMusic=="grieg","El combate de pasillo inicia la música de batalla");
             Check(watcher.WindingUp,"El Vigía anuncia su disparo antes de atacar");
             MovePlayer(Game.Player.Body.position+Vector2.down*2.5f);
             yield return new WaitForSeconds(.95f);
@@ -502,6 +513,17 @@ namespace ShadowDungeon.SprintDaniel
             Check(shrine.Activated&&!shrine.Interactive&&Game.Player.Health==Game.Player.MaxHealth,"El manantial cura y consume su único uso");
             int relics=CampaignState.Relics;
             Check(Feature(FeatureKind.Relic).Collect(Game.Player)&&CampaignState.Relics==relics+1,"Explorar permite recuperar recuerdos opcionales");
+            var cursed=Feature(FeatureKind.Chest,-1,"archivo");
+            cursed.Interact(Game.Player);
+            Check(!cursed.Open && Game.EncounterAlive("archivo"),"El cofre maldito despierta a sus guardianes");
+            foreach(var guard in Game.Enemies.Where(e=>e.Encounter=="archivo").ToArray())
+                guard.TakeHit(100,Game.Player.Body.position);
+            cursed.Interact(Game.Player);
+            Game.UI.CloseDialog();
+            Check(Game.Player.Shielded && cursed.Open,"El cofre entrega un escudo");
+            yield return new WaitForSeconds(1.1f);
+            Game.Player.TakeHit(2,Game.Player.Body.position+Vector2.right);
+            Check(!Game.Player.Shielded && Game.Player.Health==6,"El escudo absorbe un impacto");
             var keyDoor=Feature(FeatureKind.Door);
             keyDoor.Interact(Game.Player); Check(!keyDoor.Open,"La puerta no abre sin llave");
             Check(Feature(FeatureKind.Key).Collect(Game.Player),"La llave se recoge");
@@ -592,7 +614,7 @@ namespace ShadowDungeon.SprintDaniel
             MovePlayer(new Vector2(33.5f,149.5f));
             for(float elapsed=0;elapsed<20&&Game.Boss.PatternMask!=15;elapsed+=.2f) { Game.Player.Heal(6); yield return new WaitForSeconds(.2f); }
             Check(Game.Boss.PatternMask==15,"El Custodio ejecuta mandoble, ondas, embestida y lluvia astral");
-            Check(Game.Boss.TakeHit(36,Game.Player.transform.position)&&Game.Boss.Enraged,"El Custodio entra en su segunda fase al perder un tercio de vida");
+            Check(Game.Boss.TakeHit(44,Game.Player.transform.position)&&Game.Boss.Enraged,"El Custodio entra en su segunda fase al perder un tercio de vida");
             yield return new WaitForSeconds(.2f);
             Check(audio.CurrentMusic=="boss_enraged","La segunda fase del jefe intensifica la banda sonora");
             Check(Game.Boss.Guarded&&Game.Features.Count(f=>f.WardActive)==2,"La segunda fase despierta dos sellos destructibles");
@@ -602,7 +624,7 @@ namespace ShadowDungeon.SprintDaniel
             Check(Game.Boss.Health==guardedHealth,"Los sellos bloquean el daño hasta romperlos");
             foreach(var ward in Game.Features.Where(f=>f.Plan.Kind==FeatureKind.Ward)) { ward.Strike(); ward.Strike(); ward.Strike(); }
             Check(!Game.Boss.Guarded,"Romper ambos sellos retira la armadura del jefe");
-            Game.Boss.TakeHit(36,Game.Player.Body.position);
+            Game.Boss.TakeHit(44,Game.Player.Body.position);
             Check(Game.Boss.Phase==3,"El último tercio activa la tercera fase");
             int completed=Game.Boss.CompletedAttacks;
             for(float elapsed=0;elapsed<20&&Game.Boss.CompletedAttacks<completed+4;elapsed+=.2f) { Game.Player.Heal(6); yield return new WaitForSeconds(.2f); }

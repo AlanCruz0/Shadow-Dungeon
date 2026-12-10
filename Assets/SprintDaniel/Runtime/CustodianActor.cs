@@ -27,7 +27,7 @@ namespace ShadowDungeon.SprintDaniel
         float nextPulse;
         public void Configure(DungeonGame game)
         {
-            Initialize(game,game.assets.Sprite("Char_Skeletone"),108);
+            Initialize(game,game.assets.Sprite("Char_Skeletone"),132);
             Presentation.SetSize(Vector3.one*2.95f);
             Visual.transform.localScale=Vector3.one*2.95f;
             baseColor=new Color(1,.74f,.37f); Visual.color=baseColor;
@@ -93,7 +93,7 @@ namespace ShadowDungeon.SprintDaniel
             if(Vector2.Distance(p,Body.position)<2.7f) { Body.linearVelocity=Vector2.zero; return; }
             if(Time.time>=routeAt) { route=Game.FindPath(Body.position,p); routeIndex=0; routeAt=Time.time+.6f; }
             while(routeIndex<route.Count&&Vector2.Distance(Body.position,route[routeIndex])<.18f) routeIndex++;
-            Body.linearVelocity=routeIndex<route.Count?(route[routeIndex]-Body.position).normalized*(Phase==3?1.35f:1):Vector2.zero;
+            Body.linearVelocity=routeIndex<route.Count?(route[routeIndex]-Body.position).normalized*(Phase==3?2.05f:1.5f):Vector2.zero;
         }
         IEnumerator AttackPattern()
         {
@@ -107,15 +107,15 @@ namespace ShadowDungeon.SprintDaniel
             CompletedAttacks++; PatternMask|=1<<current;
             Game.UI.BossIntent(Guarded?"SELLOS ACTIVOS · rompe los dos sellos laterales":"RECUPERACIÓN · acércate y ataca");
             hammer.enabled=false; forcedVelocity=Vector2.zero;
-            yield return new WaitForSeconds(Phase==3?1:1.25f);
+            yield return new WaitForSeconds(Phase==3?.68f:.95f);
             busy=false; nextAttack=Time.time+.4f;
         }
         IEnumerator Slam()
         {
-            int repeats=Phase==3?2:1;
+            int repeats=Phase==3?3:Phase==2?2:1;
             for(int i=0;i<repeats;i++)
             {
-                Game.UI.BossIntent(repeats>1?"DOBLE MANDOBLE · cambia de posición":"MANDOBLE · sal del círculo rojo");
+                Game.UI.BossIntent(repeats>1?"MANDOBLES · cambia de posición":"MANDOBLE · sal del círculo rojo");
                 Game.Sound("aviso_custodio");
                 Vector2 direction=(Game.Player.Body.position-Body.position).normalized;
                 Vector2 impact=Body.position+Vector2.ClampMagnitude(Game.Player.Body.position-Body.position,4);
@@ -141,7 +141,7 @@ namespace ShadowDungeon.SprintDaniel
             yield return new WaitForSeconds(.95f); if(Dead) yield break;
             ShootWave(pattern*13);
             if(Phase>=2) { yield return new WaitForSeconds(.5f); if(!Dead) ShootWave(pattern*13+22.5f); }
-            if(Phase==3) { yield return new WaitForSeconds(.55f); if(!Dead) ShootWave(pattern*13+45); }
+            if(Phase==3) { yield return new WaitForSeconds(.42f); if(!Dead) ShootWave(pattern*13+45); }
         }
         IEnumerator Dash()
         {
@@ -192,7 +192,7 @@ namespace ShadowDungeon.SprintDaniel
             for(int i=0;i<8;i++)
             {
                 float a=(offset+i*45)*Mathf.Deg2Rad;
-                Game.Projectile(Body.position+Vector2.up*.3f,new Vector2(Mathf.Cos(a),Mathf.Sin(a)),Phase==3?4.1f:3.5f);
+                Game.Projectile(Body.position+Vector2.up*.3f,new Vector2(Mathf.Cos(a),Mathf.Sin(a)),Phase==3?5.1f:4.1f);
             }
         }
         public override bool TakeHit(int amount,Vector2 origin,float force=4)

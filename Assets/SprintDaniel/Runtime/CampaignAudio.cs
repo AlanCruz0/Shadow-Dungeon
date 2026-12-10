@@ -54,13 +54,18 @@ namespace ShadowDungeon.SprintDaniel
         }
         public void SetMusic(string theme,float seconds=1.2f)
         {
-            if(theme==CurrentMusic) return;
+            if(theme==CurrentMusic)
+            {
+                if(!decks[currentDeck].isPlaying) decks[currentDeck].Play();
+                return;
+            }
             if(theme=="grieg" && battleTheme==null) battleTheme=MountainKing.Render();
             var clip=theme=="grieg"?battleTheme:assets.Music(theme); if(clip==null) return;
             bool align=CurrentMusic=="boss"&&theme=="boss_enraged";
             float cursor=align && decks[currentDeck].isPlaying?decks[currentDeck].time:0;
             currentDeck=1-currentDeck;
             decks[currentDeck].Stop(); decks[currentDeck].clip=clip;
+            decks[currentDeck].pitch=theme=="grieg"?1.16f:1;
             if(align) decks[currentDeck].time=Mathf.Repeat(cursor,clip.length);
             decks[currentDeck].volume=0; decks[currentDeck].Play();
             fade=0; fadeDuration=Mathf.Max(.05f,seconds); CurrentMusic=theme;

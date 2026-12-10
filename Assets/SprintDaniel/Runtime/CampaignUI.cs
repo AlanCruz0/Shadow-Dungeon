@@ -157,8 +157,8 @@ namespace ShadowDungeon.SprintDaniel
             if(game==null||game.Player==null||hearts==null) return;
             if(potion!=null && Time.time>potionUntil) potion.transform.parent.gameObject.SetActive(false);
             for(int i=0;i<hearts.Length;i++) hearts[i].color=i<game.Player.Health?Color.white:new Color(.25f,.2f,.3f);
-            counters.text="LLAVES "+game.Player.Keys+"     CRISTALES "+CampaignState.CrystalCount+" / 3";
-            dodge.text=game.Player.DodgeCooldown>0?"ESQUIVA · recuperando":"SHIFT · esquiva lista";
+            counters.text="LLAVES "+game.Player.Keys+"     CRISTALES "+CampaignState.CrystalCount+" / 3"+(game.Player.Shielded?"   ESCUDO":"");
+            dodge.text=(game.Player.DodgeCooldown>0?"ESQUIVA · recuperando":"SHIFT · esquiva lista") + (game.Player.Bow.Cooldown>0?"    /    ARCO · recargando":"    /    CLIC DERECHO · arco");
             if(game.Boss!=null&&game.Boss.Active)
             {
                 bossFill.rectTransform.anchorMax=new Vector2((float)game.Boss.Health/game.Boss.MaxHealth,1);
@@ -300,12 +300,12 @@ namespace ShadowDungeon.SprintDaniel
         }
         public void ShowControls()
         {
-            Modal("CÓMO JUGAR","WASD o flechas para moverte. Apunta con el ratón.\\nClic o Espacio por golpe. Encadena tres para un tajo amplio.\\nShift para rodar en la dirección de movimiento.\\nE para leer, activar y empujar. Tab abre el mapa.\\nEsc pausa o cierra. R permite reintentar al caer.\\n\\nSube desde las profundidades hasta el templo.",
+            Modal("CÓMO JUGAR","WASD o flechas para moverte. Apunta con el ratón.\\nClic derecho para el arco. Clic izquierdo o Espacio por golpe. Encadena tres para un tajo amplio.\\nShift para rodar en la dirección de movimiento.\\nE para leer, activar y empujar. Tab abre el mapa.\\nEsc pausa o cierra. R permite reintentar al caer.\\n\\nSube desde las profundidades hasta el templo.",
                 new[]{"PISTAS DEL VIAJE","ENTENDIDO"},new Action[]{ShowHints,CloseDialog});
         }
         void ShowHints()
         {
-            Modal("PISTAS DEL VIAJE","Busca los dos faros al norte. La llave está al este.\\nEn la Cripta, empuja los bloques hacia fuera y luego arriba.\\nLos cristales aparecen al vencer a la última oleada.\\nSi estás herido, los enemigos pueden soltar pociones azules.\\nEn los tramos de ascenso, toca las estrellas doradas.\\nEl martillo sigue su golpe aunque ataques. Rueda al costado.\\nEn el templo, rompe los dos sellos violetas del Custodio.",
+            Modal("PISTAS DEL VIAJE","Busca los dos faros al norte. La llave está al este.\\nEn la Cripta, empuja los bloques hacia fuera y luego arriba.\\nLos cristales aparecen al vencer a la última oleada.\\nSi estás herido, los enemigos pueden soltar pociones azules.\\nToca las estrellas y dispara a las runas azules para congelar enemigos.\\nEl martillo sigue su golpe aunque ataques. Rueda al costado.\\nEn el templo, rompe los dos sellos violetas del Custodio.",
                 new[]{"CONTROLES","ENTENDIDO"},new Action[]{ShowControls,CloseDialog});
         }
         public void ShowAudioSettings()
