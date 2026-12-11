@@ -107,12 +107,12 @@ namespace ShadowDungeon.SprintDaniel
             cover=TitleScene.Draw();
             var art=Region("Cámara del templo",canvas,0,0,1,1).gameObject.AddComponent<RawImage>();
             art.texture=cover; art.raycastTarget=false;
-            var hero=Panel(canvas,"Meraz",.594f,.10f,.282f,.55f,Color.white);
+            var hero=Panel(canvas,"Meraz",.565f,.184f,.23f,.45f,Color.white);
             hero.sprite=MerazArt.Portrait; hero.preserveAspect=true;
             embers=new RectTransform[14];
             for(int i=0;i<embers.Length;i++)
             {
-                float x=(i%2==0?.568f:.895f)+.009f*Mathf.Sin(i);
+                float x=(i%2==0?.556f:.937f)+.009f*Mathf.Sin(i);
                 float size=i%3==0?.003f:.0016f;
                 var ember=Panel(canvas,"Brasa",x,0,size,size*1.78f,i%2==0?gold:ivory);
                 ember.raycastTarget=false;
@@ -125,7 +125,7 @@ namespace ShadowDungeon.SprintDaniel
                 gem.sprite=game.assets.Sprite("Item_Dimond"); gem.preserveAspect=true;
                 jewels[i]=gem.rectTransform;
             }
-            Wordmark("SHADOW",.725f,101,new Color(1,.97f,.85f),new Color(.53f,.31f,.42f));
+            Wordmark("SHADOW",.725f,101,new Color(.84f,.97f,1),new Color(.19f,.31f,.54f));
             Wordmark("DUNGEONS",.603f,94,new Color(1,.73f,.29f),new Color(.67f,.24f,.12f));
             Panel(canvas,"Filete",.065f,.588f,.061f,.003f,gold);
             Panel(canvas,"Filete",.359f,.588f,.061f,.003f,gold);
@@ -201,10 +201,10 @@ namespace ShadowDungeon.SprintDaniel
                 for(int i=0;i<embers.Length;i++)
                 {
                     float t=Mathf.Repeat(Time.unscaledTime*(.075f+.013f*(i%5))+i*.237f,1);
-                    float x=(i%2==0?.568f:.895f)+.009f*Mathf.Sin(i)+.012f*Mathf.Sin(t*6+i);
+                    float x=(i%2==0?.556f:.937f)+.009f*Mathf.Sin(i)+.012f*Mathf.Sin(t*6+i);
                     var p=embers[i];
                     var size=p.anchorMax-p.anchorMin;
-                    p.anchorMin=new Vector2(x,.50f+t*.24f);
+                    p.anchorMin=new Vector2(x,.61f+t*.19f);
                     p.anchorMax=p.anchorMin+size;
                     p.GetComponent<Image>().canvasRenderer.SetAlpha(.8f*Mathf.Sin(t*Mathf.PI));
                 }
