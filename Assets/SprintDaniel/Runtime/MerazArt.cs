@@ -36,7 +36,10 @@ namespace ShadowDungeon.SprintDaniel
             var feet=new Vector2(.5f,0);
             var idle=Cell(0,feet);
             steps=new[]{idle,Cell(1,feet),idle,Cell(2,feet)};
-            portrait=Cell(0,Vector2.one*.5f);
+            var cover=new Texture2D(2,2,TextureFormat.RGBA32,false);
+            cover.LoadImage(File.ReadAllBytes(Path.Combine(Application.streamingAssetsPath,"MerazPortada.png")));
+            cover.filterMode=FilterMode.Point;
+            portrait=Sprite.Create(cover,new Rect(0,0,cover.width,cover.height),Vector2.one*.5f,100,0,SpriteMeshType.FullRect);
         }
     }
 }

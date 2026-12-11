@@ -107,7 +107,7 @@ namespace ShadowDungeon.SprintDaniel
             cover=TitleScene.Draw();
             var art=Region("Cámara del templo",canvas,0,0,1,1).gameObject.AddComponent<RawImage>();
             art.texture=cover; art.raycastTarget=false;
-            var hero=Panel(canvas,"Meraz",.627f,.128f,.216f,.425f,Color.white);
+            var hero=Panel(canvas,"Meraz",.594f,.10f,.282f,.55f,Color.white);
             hero.sprite=MerazArt.Portrait; hero.preserveAspect=true;
             embers=new RectTransform[14];
             for(int i=0;i<embers.Length;i++)
