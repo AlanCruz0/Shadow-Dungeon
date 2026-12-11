@@ -66,7 +66,8 @@ namespace ShadowDungeon.SprintDaniel
             button.onClick.AddListener(()=>{ game.Sound("ui_confirm"); action(); });
             return button;
         }
-        Texture2D cover;
+        Texture2D cover,torchSheet;
+        RawImage flame;
         RectTransform[] jewels;
         Text potion;
         float potionUntil;
@@ -106,6 +107,11 @@ namespace ShadowDungeon.SprintDaniel
             cover=TitleScene.Background();
             var shade=Region("Templo",canvas,0,0,1,1).gameObject.AddComponent<RawImage>();
             shade.texture=cover; shade.raycastTarget=false;
+            torchSheet=TitleScene.Torch();
+            flame=Region("Antorcha",canvas,157f/192,48f/108,16f/192,18f/108).gameObject.AddComponent<RawImage>();
+            flame.texture=torchSheet;
+            flame.raycastTarget=false;
+            flame.uvRect=TitleScene.FlameFrame(torchSheet);
             var hero=Panel(canvas,"Meraz",.59f,.103f,.24f,.50f,Color.white);
             hero.sprite=MerazArt.Frame(false);
             hero.preserveAspect=true;
@@ -142,6 +148,7 @@ namespace ShadowDungeon.SprintDaniel
         void OnDestroy()
         {
             if(cover!=null) Destroy(cover);
+            if(torchSheet!=null) Destroy(torchSheet);
             if(mapTexture!=null) Destroy(mapTexture);
         }
         public void BuildHUD()
@@ -191,6 +198,7 @@ namespace ShadowDungeon.SprintDaniel
         {
             if(jewels!=null)
             {
+                flame.uvRect=TitleScene.FlameFrame(torchSheet);
                 for(int i=0;i<3;i++) jewels[i].anchoredPosition=Vector2.up*(3*Mathf.Sin(Time.unscaledTime*2+i));
                 return;
             }
