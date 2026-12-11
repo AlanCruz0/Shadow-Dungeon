@@ -298,6 +298,7 @@ namespace ShadowDungeon.SprintDaniel
             foreach (var f in Features)
                 if (f.Plan.Kind==FeatureKind.Heal && !f.Collected && Vector2.Distance(f.transform.position,point)<5) return;
             killsSinceDrop=0;
+            if(!Training && !CampaignState.GrantPotion()) return;
             var cell=Vector2Int.FloorToInt(point);
             var drop=new GameObject("Poción de vida").AddComponent<DungeonFeature>();
             drop.transform.position=LevelDesign.Center(cell);

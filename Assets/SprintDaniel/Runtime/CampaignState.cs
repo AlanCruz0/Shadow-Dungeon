@@ -19,6 +19,15 @@ namespace ShadowDungeon.SprintDaniel
         { if(!recoveredRelics.Add(RelicId(level,cell))) return false; Relics++; return true; }
         public static float Seconds;
         public static int CompletedTrials;
+        // Distribute three skipped drops evenly over twenty eligible rewards.
+        static int potionCredit=50;
+        public static bool GrantPotion()
+        {
+            potionCredit+=85;
+            if(potionCredit<100) return false;
+            potionCredit-=100;
+            return true;
+        }
         public static readonly int[] AscentSeconds = { 240, 570, 900 };
         static int checkpointLevel = -1;
         public static void EnterLevel(int level)
@@ -41,14 +50,14 @@ namespace ShadowDungeon.SprintDaniel
         public static void NewRun()
         {
             CrystalMask = 0; Deaths = 0; DefeatedEnemies = 0; Relics=0; Seconds = 0; BossCheckpoint = false;
-            recoveredRelics.Clear(); checkpointLevel=-1; CompletedTrials=0;
+            potionCredit=50; recoveredRelics.Clear(); checkpointLevel=-1; CompletedTrials=0;
             SaveLevel(0);
         }
         public static void ContinueRun()
         {
             CrystalMask = SavedLevel == 2 ? 3 : 0;
             Deaths = 0; DefeatedEnemies = 0; Relics=0; Seconds=PlayerPrefs.GetFloat(ClockKey,0);
-            recoveredRelics.Clear();
+            potionCredit=50; recoveredRelics.Clear();
             checkpointLevel=SavedLevel;
             CompletedTrials=Mathf.Clamp(PlayerPrefs.GetInt(TrialKey,0),0,LevelDesign.TrialCount);
             if(CompletedTrials>0) CrystalMask=SavedLevel==2?7:SavedLevel==1?3:0;

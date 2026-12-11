@@ -361,6 +361,7 @@ namespace ShadowDungeon.SprintDaniel
             audio.SetVolumes(.18f,.42f);
             Check(Mathf.Abs(audio.MusicVolume-.18f)<.001f&&Mathf.Abs(audio.SfxVolume-.42f)<.001f,"Música y efectos tienen controles de volumen independientes");
             audio.SetVolumes(musicVolume,sfxVolume);
+            Check(Enumerable.Range(0,20).Count(i=>CampaignState.GrantPotion())==17,"17 pociones por cada 20 oportunidades");
             yield return Capture("00-menu");
             int saved=CampaignState.SavedLevel;
             Game.Tutorial();

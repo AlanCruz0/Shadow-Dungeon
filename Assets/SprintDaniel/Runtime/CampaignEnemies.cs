@@ -16,6 +16,7 @@ namespace ShadowDungeon.SprintDaniel
         Vector2 patrolA,patrolB,target;
         List<Vector2> path=new List<Vector2>();
         int pathIndex;
+        const float AttackTempo=1.08f;
         float repathAt,nextAttack,contact, frozenUntil;
         bool chase,attacking;
         public bool Engaged => isActiveAndEnabled && !Dead && (attacking || chase);
@@ -29,7 +30,7 @@ namespace ShadowDungeon.SprintDaniel
             baseColor=Role==EnemyRole.Watcher?new Color(.9f,.53f,1):Role==EnemyRole.Sentinel?new Color(1,.72f,.44f):Fast?new Color(.48f,.88f,.96f):new Color(.8f,.66f,.94f);
             Visual.color=baseColor;
             patrolA=transform.position; patrolB=patrolA+plan.Patrol; target=patrolB;
-            nextAttack=Time.time+1.05f+plan.Cell.x%3*.15f;
+            nextAttack=Time.time+(1.05f+plan.Cell.x%3*.15f)/AttackTempo;
             game.PointLight(transform,Vector2.up*.3f,1.4f,.28f,baseColor);
             weapon=game.SpriteObject("Arma enemiga",game.assets.Sprite(Role==EnemyRole.Sentinel?"Item_Hammer":"Item_Scroll_Blue"),transform.position,14).GetComponent<SpriteRenderer>();
             weapon.transform.SetParent(transform,true); weapon.transform.localScale=Vector3.one*.8f; weapon.enabled=false;
@@ -82,10 +83,9 @@ namespace ShadowDungeon.SprintDaniel
         {
             AttacksStarted++; WindingUp=true; Body.linearVelocity=Vector2.zero;
             Vector2 direction=(targetPoint-Body.position).normalized;
-            float windup=Role==EnemyRole.Watcher?.72f:Role==EnemyRole.Sentinel?.72f:Fast?.54f:.47f;
+            float windup=(Fast?.54f:Role==EnemyRole.Shadow?.84f:.72f)/AttackTempo;
             bool charge=Fast && AttacksStarted%2==1;
             bool spell=Role==EnemyRole.Shadow;
-            if(spell) windup=.84f;
             Presentation.Pose(-direction,windup);
             Visual.color=new Color(1,.42f,.32f); Game.Sound("aviso_acechador");
             if(spell) Game.Telegraph(targetPoint,1.5f,windup,baseColor);
@@ -139,8 +139,8 @@ namespace ShadowDungeon.SprintDaniel
             Body.linearVelocity=Vector2.zero;
             yield return new WaitForSeconds(.14f);
             weapon.enabled=false;
-            yield return new WaitForSeconds(Role==EnemyRole.Sentinel?.9f:.65f);
-            attacking=false; attack=null; nextAttack=Time.time+(Role==EnemyRole.Watcher?1.15f:.52f); Game.EndEnemyAttack(this);
+            yield return new WaitForSeconds((Role==EnemyRole.Sentinel?.9f:.65f)/AttackTempo);
+            attacking=false; attack=null; nextAttack=Time.time+(Role==EnemyRole.Watcher?1.15f:.52f)/AttackTempo; Game.EndEnemyAttack(this);
         }
         void Fan(Vector2 heading,int count,float angle,float speed,Color color)
         {

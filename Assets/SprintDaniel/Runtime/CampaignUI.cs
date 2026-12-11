@@ -68,34 +68,81 @@ namespace ShadowDungeon.SprintDaniel
         }
         Texture2D cover;
         RectTransform[] jewels;
+        RectTransform[] embers;
         Text potion;
         float potionUntil;
+        void Wordmark(string word,float y,int size,Color face,Color edge)
+        {
+            for(int layer=2;layer>=0;layer--)
+            {
+                var label=Label(canvas,word,.016f,y-layer*.0055f,.453f,.185f,size,
+                    layer==0?face:layer==1?edge:new Color(.02f,.02f,.07f),TextAnchor.MiddleCenter);
+                label.verticalOverflow=VerticalWrapMode.Overflow;
+            }
+        }
+        Button MenuChoice(string word,float y,string icon,Action action,bool primary=false)
+        {
+            var button=ButtonAt(canvas,word,.099f,y,.287f,.071f,action);
+            var root=button.transform;
+            var bg=button.targetGraphic;
+            bg.color=Color.white;
+            var style=button.colors;
+            style.normalColor=primary?new Color(.59f,.19f,.23f):new Color(.15f,.13f,.25f);
+            style.highlightedColor=new Color(.62f,.28f,.32f);
+            style.selectedColor=new Color(.72f,.25f,.22f);
+            style.pressedColor=new Color(.46f,.14f,.2f);
+            style.disabledColor=new Color(.08f,.07f,.15f);
+            button.colors=style;
+            var emblem=Panel(root,"Emblema",.048f,.16f,.09f,.68f,Color.white);
+            emblem.sprite=game.assets.Sprite(icon);
+            emblem.preserveAspect=true;
+            emblem.raycastTarget=false;
+            Panel(root,"Base",0,0,1,.03f,new Color(.56f,.35f,.33f));
+            var diamond=Panel(root,"Rombo",.929f,.426f,.021f,.15f,gold);
+            diamond.rectTransform.localRotation=Quaternion.Euler(0,0,45);
+            return button;
+        }
         public void BuildMenu()
         {
             cover=TitleScene.Draw();
-            var art=Region("Templo al alba",canvas,0,0,1,1).gameObject.AddComponent<RawImage>();
+            var art=Region("Fortaleza del eclipse",canvas,0,0,1,1).gameObject.AddComponent<RawImage>();
             art.texture=cover; art.raycastTarget=false;
-            var hero=Panel(canvas,"Meraz",.675f,.085f,.12f,.21f,Color.white);
+            var hero=Panel(canvas,"Meraz",.673f,.034f,.128f,.228f,Color.white);
             hero.sprite=game.assets.Sprite("Hero"); hero.preserveAspect=true;
+            embers=new RectTransform[46];
+            for(int i=0;i<embers.Length;i++)
+            {
+                float x=.51f+Mathf.Repeat(i*.173f,.475f);
+                float size=i%3==0?.003f:.0016f;
+                var ember=Panel(canvas,"Brasa",x,0,size,size*1.78f,i%2==0?gold:ivory);
+                ember.raycastTarget=false;
+                embers[i]=ember.rectTransform;
+            }
             jewels=new RectTransform[3];
             for(int i=0;i<3;i++)
             {
-                var gem=Panel(canvas,"Cristal",.651f+.064f*i,i==1?.365f:.322f,.039f,.065f,Color.white);
+                var gem=Panel(canvas,"Cristal",.1875f+.041f*i,i==1?.905f:.895f,.028f,.052f,Color.white);
                 gem.sprite=game.assets.Sprite("Item_Dimond"); gem.preserveAspect=true;
                 jewels[i]=gem.rectTransform;
             }
-            Label(canvas,"SHADOW",.061f,.728f,.50f,.165f,78,ivory);
-            Label(canvas,"DUNGEONS",.06f,.618f,.51f,.165f,78,gold);
-            Panel(canvas,"Luz",.065f,.59f,.061f,.004f,gold);
-            Label(canvas,"EL ÚLTIMO JURAMENTO",.14f,.557f,.34f,.07f,22,gold);
-            var first=ButtonAt(canvas,"NUEVA AVENTURA",.065f,.415f,.314f,.078f,game.NewRun);
-            first.targetGraphic.color=new Color(.36f,.19f,.29f);
-            var resume=ButtonAt(canvas,"CONTINUAR",.065f,.319f,.314f,.078f,game.ContinueRun);
+            Wordmark("SHADOW",.725f,101,new Color(1,.97f,.85f),new Color(.53f,.31f,.42f));
+            Wordmark("DUNGEONS",.603f,94,new Color(1,.73f,.29f),new Color(.67f,.24f,.12f));
+            Panel(canvas,"Filete",.065f,.588f,.061f,.003f,gold);
+            Panel(canvas,"Filete",.359f,.588f,.061f,.003f,gold);
+            Label(canvas,"EL ÚLTIMO JURAMENTO",.127f,.555f,.231f,.07f,22,ivory,TextAnchor.MiddleCenter);
+            var first=MenuChoice("NUEVA AVENTURA",.418f,"Item_Sword",game.NewRun,true);
+            var resume=MenuChoice("CONTINUAR",.326f,"Item_Map",game.ContinueRun);
             resume.interactable=CampaignState.HasCheckpoint;
-            ButtonAt(canvas,"TUTORIAL",.065f,.223f,.314f,.078f,game.Tutorial);
-            ButtonAt(canvas,"SONIDO",.065f,.127f,.15f,.075f,ShowAudioSettings);
-            ButtonAt(canvas,"CRÉDITOS",.229f,.127f,.15f,.075f,ShowCredits);
-            ButtonAt(canvas,"SALIR",.065f,.042f,.15f,.06f,()=>Application.Quit());
+            if(!resume.interactable) resume.GetComponentInChildren<Text>().color=Color.gray;
+            MenuChoice("TUTORIAL",.234f,"Item_Book_Blue",game.Tutorial);
+            Action[] links={ShowAudioSettings,ShowCredits,()=>Application.Quit()};
+            string[] labels={"SONIDO","CRÉDITOS","SALIR"};
+            for(int i=0;i<3;i++)
+            {
+                var link=ButtonAt(canvas,labels[i],.066f+.12f*i,.091f,.113f,.061f,links[i]);
+                link.transform.GetChild(0).gameObject.SetActive(false);
+                link.GetComponentInChildren<Text>().fontSize=17;
+            }
             EventSystem.current.SetSelectedGameObject(first.gameObject);
             CreateFade();
         }
@@ -151,7 +198,17 @@ namespace ShadowDungeon.SprintDaniel
         {
             if(jewels!=null)
             {
-                for(int i=0;i<3;i++) jewels[i].anchoredPosition=Vector2.up*(7*Mathf.Sin(Time.unscaledTime*2+i));
+                for(int i=0;i<embers.Length;i++)
+                {
+                    float t=Mathf.Repeat(Time.unscaledTime*(.075f+.013f*(i%5))+i*.237f,1);
+                    float x=.51f+Mathf.Repeat(i*.173f,.475f)+.012f*Mathf.Sin(t*6+i);
+                    var p=embers[i];
+                    var size=p.anchorMax-p.anchorMin;
+                    p.anchorMin=new Vector2(x,t*.52f);
+                    p.anchorMax=p.anchorMin+size;
+                    p.GetComponent<Image>().canvasRenderer.SetAlpha(.8f*Mathf.Sin(t*Mathf.PI));
+                }
+                for(int i=0;i<3;i++) jewels[i].anchoredPosition=Vector2.up*(3*Mathf.Sin(Time.unscaledTime*2+i));
                 return;
             }
             if(game==null||game.Player==null||hearts==null) return;
