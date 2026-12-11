@@ -28,36 +28,15 @@ namespace ShadowDungeon.SprintDaniel
             texture.LoadImage(File.ReadAllBytes(Path.Combine(Application.streamingAssetsPath,"Meraz.png")));
             texture.filterMode=FilterMode.Point;
             texture.wrapMode=TextureWrapMode.Clamp;
-            var rect=new Rect(0,0,texture.width,texture.height);
-            portrait=Sprite.Create(texture,rect,Vector2.one*.5f,126,0,SpriteMeshType.FullRect);
-            Vector2 feet=new Vector2(.5f,.14f);
-            var idle=Sprite.Create(texture,rect,feet,126,0,SpriteMeshType.FullRect);
-            steps=new[]{idle,Step(texture,1,feet),idle,Step(texture,-1,feet)};
-        }
-
-        static Sprite Step(Texture2D source,int direction,Vector2 feet)
-        {
-            int w=source.width,h=source.height;
-            var pose=new Texture2D(w,h,TextureFormat.RGBA32,false);
-            pose.filterMode=FilterMode.Point;
-            var pixels=source.GetPixels32();
-            var frame=new Color32[pixels.Length];
-            for(int y=0;y<h;y++)
-            for(int x=0;x<w;x++)
+            // Match Dungeon Tale's Hero cell, feet pivot and world scale.
+            Sprite Cell(int index,Vector2 pivot)
             {
-                int side=x<w/2?-1:1;
-                int lift=side==direction?8:0;
-                int dy=y<35?Mathf.RoundToInt(lift*(1-Mathf.SmoothStep(0,1,y/35f))):0;
-                int dx=y<30?direction*side*2:0;
-                if(y>30 && y<78 && (x<23 || x>76))
-                    dy=Mathf.RoundToInt(-side*direction*4*Mathf.Sin((y-30)*Mathf.PI/48));
-                int sx=Mathf.Clamp(x-dx,0,w-1);
-                int sy=y-dy;
-                if(sy>=0) frame[y*w+x]=pixels[sy*w+sx];
+                return Sprite.Create(texture,new Rect(index*19,0,19,21),pivot,16,0,SpriteMeshType.FullRect);
             }
-            pose.SetPixels32(frame);
-            pose.Apply();
-            return Sprite.Create(pose,new Rect(0,0,w,h),feet,126,0,SpriteMeshType.FullRect);
+            var feet=new Vector2(.5f,0);
+            var idle=Cell(0,feet);
+            steps=new[]{idle,Cell(1,feet),idle,Cell(2,feet)};
+            portrait=Cell(0,Vector2.one*.5f);
         }
     }
 }
