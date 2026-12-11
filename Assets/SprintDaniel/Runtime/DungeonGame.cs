@@ -58,12 +58,13 @@ namespace ShadowDungeon.SprintDaniel
             gameCamera.clearFlags=CameraClearFlags.SolidColor;
             gameCamera.transparencySortMode=TransparencySortMode.CustomAxis;
             gameCamera.transparencySortAxis=new Vector3(0,1,0);
-            BuildWorld();
+            if(levelIndex>=0) BuildWorld();
             UI=gameObject.AddComponent<CampaignUI>(); UI.Initialize(this);
             if(levelIndex<0)
             {
                 Status=CampaignStatus.Menu;
-                gameObject.AddComponent<TitleScene>().Initialize(this);
+                gameCamera.transform.position=new Vector3(37,53,-10);
+                gameCamera.orthographicSize=10;
                 UI.BuildMenu();
             }
             else
@@ -82,21 +83,18 @@ namespace ShadowDungeon.SprintDaniel
         }
         void BuildWorld()
         {
-            bool preview=levelIndex<0;
-            var view=preview?Design.Rooms.Find(r=>r.Name=="Observatorio del regreso").Bounds:new RectInt(0,0,Design.Width,Design.Height);
             UnityEngine.Random.InitState(140+Design.Index);
             var grid=new GameObject("Arquitectura",typeof(Grid)).GetComponent<Grid>();
             Tilemap floor=TileLayer("Pavimento",grid.transform,0);
             Tilemap walls=TileLayer("Muros",grid.transform,4);
             Tilemap collision=TileLayer("Colisiones",grid.transform,0);
             collision.GetComponent<TilemapRenderer>().enabled=false;
-            if(!preview) collision.gameObject.AddComponent<TilemapCollider2D>();
+            collision.gameObject.AddComponent<TilemapCollider2D>();
             var colliderTile=ScriptableObject.CreateInstance<Tile>(); colliderTile.colliderType=Tile.ColliderType.Grid;
             TileBase floorAsset=Design.Index==0?assets.floorDirt:Design.Index==1?assets.floorMetal:assets.floorRed;
             floor.color=Design.Tint; walls.color=Color.Lerp(Color.white,Design.Tint,.2f);
             int minX=Design.Width,minY=Design.Height,maxX=0,maxY=0;
-            int border=preview?1:0;
-            for(int x=view.xMin-border;x<view.xMax+border;x++) for(int y=view.yMin-border;y<view.yMax+border;y++)
+            for(int x=0;x<Design.Width;x++) for(int y=0;y<Design.Height;y++)
             {
                 var cell=new Vector2Int(x,y); var tileCell=new Vector3Int(x,y,0);
                 if(Design.IsFloor(cell))
@@ -117,7 +115,6 @@ namespace ShadowDungeon.SprintDaniel
             global.color=Color.Lerp(Color.white,Design.Tint,.35f);
             foreach(var room in Design.Rooms)
             {
-                if(preview && !view.Contains(room.Bounds.min)) continue;
                 int y=room.Bounds.yMax-1;
                 Torch(new Vector2(room.Bounds.xMin+2.5f,y+.5f));
                 Torch(new Vector2(room.Bounds.xMax-2.5f,y+.5f));
@@ -135,7 +132,6 @@ namespace ShadowDungeon.SprintDaniel
             }
             foreach(var prop in Design.Props)
             {
-                if(preview && !view.Contains(prop.Cell)) continue;
                 var obj=SpriteObject("Vestigio · "+prop.Sprite,assets.Sprite(prop.Sprite),LevelDesign.Center(prop.Cell),10);
                 if(prop.Sprite.StartsWith("Env_Grave"))
                 {
@@ -195,13 +191,12 @@ namespace ShadowDungeon.SprintDaniel
                 if(k.mKey.wasPressedThisFrame&&Status==CampaignStatus.Paused) ReturnMenu();
                 if(k.tabKey.wasPressedThisFrame&&(CanPlay||UI.MapOpen)) UI.ToggleMap();
             }
-            if(CanPlay || Status==CampaignStatus.Menu)
-                foreach(var lamp in torches) if(lamp!=null) lamp.intensity=.68f+Mathf.Sin(Time.time*3+lamp.transform.position.x)*.055f;
             if(CanPlay)
             {
                 CampaignState.Seconds+=Time.deltaTime;
                 CheckWeightPuzzle();
                 UpdateTrials();
+                foreach(var light in torches) if(light!=null) light.intensity=.68f+Mathf.Sin(Time.time*3+light.transform.position.x)*.055f;
             }
         }
         void LateUpdate()

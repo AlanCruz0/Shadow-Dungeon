@@ -103,9 +103,14 @@ namespace ShadowDungeon.SprintDaniel
         }
         public void BuildMenu()
         {
-            cover=TitleScene.Shade();
-            var shade=Region("Sombra",canvas,0,0,1,1).gameObject.AddComponent<RawImage>();
+            cover=TitleScene.Background();
+            var shade=Region("Templo",canvas,0,0,1,1).gameObject.AddComponent<RawImage>();
             shade.texture=cover; shade.raycastTarget=false;
+            var hero=Panel(canvas,"Meraz",.59f,.103f,.24f,.50f,Color.white);
+            hero.sprite=MerazArt.Frame(false);
+            hero.preserveAspect=true;
+            hero.rectTransform.pivot=new Vector2(.5f,0);
+            hero.raycastTarget=false;
             jewels=new RectTransform[3];
             for(int i=0;i<3;i++)
             {
@@ -127,7 +132,7 @@ namespace ShadowDungeon.SprintDaniel
             string[] labels={"SONIDO","CRÉDITOS","SALIR"};
             for(int i=0;i<3;i++)
             {
-                var link=ButtonAt(canvas,labels[i],.066f+.12f*i,.091f,.113f,.061f,links[i]);
+                var link=ButtonAt(canvas,labels[i],.066f+.12f*i,.141f,.113f,.061f,links[i]);
                 link.transform.GetChild(0).gameObject.SetActive(false);
                 link.GetComponentInChildren<Text>().fontSize=17;
             }

@@ -36,7 +36,7 @@ namespace ShadowDungeon.SprintDaniel
                 pixels[y*width+x]=sum;
             }
             Object.Destroy(source);
-            // 54 visible samples at 48 PPU match the atlas hero (18 at 16 PPU).
+            // Enlarge only the artwork. Feet stay anchored to the same world point.
             Sprite Pose(int stride)
             {
                 var frame=new Color32[pixels.Length];
@@ -63,7 +63,7 @@ namespace ShadowDungeon.SprintDaniel
                 sheet.wrapMode=TextureWrapMode.Clamp;
                 sheet.SetPixels32(frame);
                 sheet.Apply(false,true);
-                return Sprite.Create(sheet,new Rect(0,0,width,height),new Vector2(.5f,1f/height),48,0,SpriteMeshType.FullRect);
+                return Sprite.Create(sheet,new Rect(0,0,width,height),new Vector2(.5f,1f/height),36,0,SpriteMeshType.FullRect);
             }
             var idle=Pose(0);
             steps=new[]{idle,Pose(1),idle,Pose(-1)};
