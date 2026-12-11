@@ -5,20 +5,10 @@ namespace ShadowDungeon.SprintDaniel
 {
     public static class MerazArt
     {
-        static Sprite portrait;
         static Sprite[] steps;
-        public static Sprite Portrait
-        {
-            get
-            {
-                if(portrait==null) Load();
-                return portrait;
-            }
-        }
-
         public static Sprite Frame(bool moving)
         {
-            if(portrait==null) Load();
+            if(steps==null) Load();
             return moving ? steps[(int)(Time.time*11)%4] : steps[0];
         }
 
@@ -28,7 +18,6 @@ namespace ShadowDungeon.SprintDaniel
             source.LoadImage(File.ReadAllBytes(Path.Combine(Application.streamingAssetsPath,"MerazPortada.png")));
             source.filterMode=FilterMode.Point;
             source.wrapMode=TextureWrapMode.Clamp;
-            portrait=Sprite.Create(source,new Rect(0,0,source.width,source.height),Vector2.one*.5f,100,0,SpriteMeshType.FullRect);
 
             // Crop transparent padding. Sample several points per cell to preserve the glasses.
             const int width=32,height=56;
@@ -46,6 +35,8 @@ namespace ShadowDungeon.SprintDaniel
                 sum/=sum.a;
                 pixels[y*width+x]=sum;
             }
+            Object.Destroy(source);
+            // 54 visible samples at 48 PPU match the atlas hero (18 at 16 PPU).
             Sprite Pose(int stride)
             {
                 var frame=new Color32[pixels.Length];
@@ -72,7 +63,7 @@ namespace ShadowDungeon.SprintDaniel
                 sheet.wrapMode=TextureWrapMode.Clamp;
                 sheet.SetPixels32(frame);
                 sheet.Apply(false,true);
-                return Sprite.Create(sheet,new Rect(0,0,width,height),new Vector2(.5f,1f/height),44,0,SpriteMeshType.FullRect);
+                return Sprite.Create(sheet,new Rect(0,0,width,height),new Vector2(.5f,1f/height),48,0,SpriteMeshType.FullRect);
             }
             var idle=Pose(0);
             steps=new[]{idle,Pose(1),idle,Pose(-1)};

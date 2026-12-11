@@ -68,7 +68,6 @@ namespace ShadowDungeon.SprintDaniel
         }
         Texture2D cover;
         RectTransform[] jewels;
-        RectTransform[] embers;
         Text potion;
         float potionUntil;
         void Wordmark(string word,float y,int size,Color face,Color edge)
@@ -104,20 +103,9 @@ namespace ShadowDungeon.SprintDaniel
         }
         public void BuildMenu()
         {
-            cover=TitleScene.Draw();
-            var art=Region("Cámara del templo",canvas,0,0,1,1).gameObject.AddComponent<RawImage>();
-            art.texture=cover; art.raycastTarget=false;
-            var hero=Panel(canvas,"Meraz",.565f,.184f,.23f,.45f,Color.white);
-            hero.sprite=MerazArt.Portrait; hero.preserveAspect=true;
-            embers=new RectTransform[14];
-            for(int i=0;i<embers.Length;i++)
-            {
-                float x=(i%2==0?.556f:.937f)+.009f*Mathf.Sin(i);
-                float size=i%3==0?.003f:.0016f;
-                var ember=Panel(canvas,"Brasa",x,0,size,size*1.78f,i%2==0?gold:ivory);
-                ember.raycastTarget=false;
-                embers[i]=ember.rectTransform;
-            }
+            cover=TitleScene.Shade();
+            var shade=Region("Sombra",canvas,0,0,1,1).gameObject.AddComponent<RawImage>();
+            shade.texture=cover; shade.raycastTarget=false;
             jewels=new RectTransform[3];
             for(int i=0;i<3;i++)
             {
@@ -198,16 +186,6 @@ namespace ShadowDungeon.SprintDaniel
         {
             if(jewels!=null)
             {
-                for(int i=0;i<embers.Length;i++)
-                {
-                    float t=Mathf.Repeat(Time.unscaledTime*(.075f+.013f*(i%5))+i*.237f,1);
-                    float x=(i%2==0?.556f:.937f)+.009f*Mathf.Sin(i)+.012f*Mathf.Sin(t*6+i);
-                    var p=embers[i];
-                    var size=p.anchorMax-p.anchorMin;
-                    p.anchorMin=new Vector2(x,.61f+t*.19f);
-                    p.anchorMax=p.anchorMin+size;
-                    p.GetComponent<Image>().canvasRenderer.SetAlpha(.8f*Mathf.Sin(t*Mathf.PI));
-                }
                 for(int i=0;i<3;i++) jewels[i].anchoredPosition=Vector2.up*(3*Mathf.Sin(Time.unscaledTime*2+i));
                 return;
             }
