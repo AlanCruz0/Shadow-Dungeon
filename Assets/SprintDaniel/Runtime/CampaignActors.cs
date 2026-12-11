@@ -87,7 +87,6 @@ namespace ShadowDungeon.SprintDaniel
         Coroutine swordSwing;
         protected override float HitImmunitySeconds { get { return 1f; } }
         protected override string HitCue { get { return "dano"; } }
-        Animator animator;
         SpriteRenderer sword;
         public RuneBow Bow { get; private set; }
         DungeonFeature selected;
@@ -95,7 +94,6 @@ namespace ShadowDungeon.SprintDaniel
         {
             base.Initialize(game,sprite,health); gameObject.tag="Player";
             Bow=gameObject.AddComponent<RuneBow>(); Bow.Equip(this);
-            animator=Visual.gameObject.AddComponent<Animator>(); animator.runtimeAnimatorController=game.assets.Animation("Hero");
             sword=game.SpriteObject("Espada",game.assets.Sprite("Item_Sword"),transform.position,15).GetComponent<SpriteRenderer>();
             sword.transform.SetParent(transform,true); sword.enabled=false;
             game.PointLight(transform,Vector2.up*.5f,6f,.72f,new Color(1,.84f,.59f));
@@ -111,7 +109,7 @@ namespace ShadowDungeon.SprintDaniel
             if(input.sqrMagnitude>0) lastMoveDirection=input.normalized;
             UpdateAim();
             if(Facing.x!=0) Visual.flipX=Facing.x<0;
-            if(animator!=null) animator.Play(input.sqrMagnitude>0?"Move":"Idle");
+            Visual.sprite=MerazArt.Frame(input.sqrMagnitude>0 && Time.time>=dodgeUntil);
             if((Time.time<dodgeUntil||Time.time<speedUntil)&&Time.time>=nextEcho) { nextEcho=Time.time+(Time.time<dodgeUntil?.045f:.115f); Game.Effects.Echo(Visual); }
             var mouse=Mouse.current;
             bool spaceHeld=k!=null&&k.spaceKey.isPressed;

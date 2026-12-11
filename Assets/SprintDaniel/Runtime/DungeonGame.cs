@@ -58,16 +58,13 @@ namespace ShadowDungeon.SprintDaniel
             gameCamera.clearFlags=CameraClearFlags.SolidColor;
             gameCamera.transparencySortMode=TransparencySortMode.CustomAxis;
             gameCamera.transparencySortAxis=new Vector3(0,1,0);
-            BuildWorld();
+            if(levelIndex>=0) BuildWorld();
             UI=gameObject.AddComponent<CampaignUI>(); UI.Initialize(this);
             if(levelIndex<0)
             {
                 Status=CampaignStatus.Menu;
                 gameCamera.transform.position=new Vector3(37,53,-10);
                 gameCamera.orthographicSize=10;
-                var statue=SpriteObject("El Custodio",assets.Sprite("Char_Skeletone"),new Vector2(43,53),10);
-                statue.transform.localScale=Vector3.one*4;
-                PointLight(statue.transform,Vector2.up,7,1.2f,new Color(.7f,.4f,1));
                 UI.BuildMenu();
             }
             else
@@ -161,7 +158,7 @@ namespace ShadowDungeon.SprintDaniel
             if(levelIndex==2&&CampaignState.BossCheckpoint) spawn=LevelDesign.Center(LevelDesign.Refuge);
             else if(CampaignState.CompletedTrials>0) spawn=RetryPoint();
             Player=new GameObject("Meraz").AddComponent<PlayerActor>(); Player.transform.position=spawn;
-            Player.Initialize(this,assets.Sprite("Hero"),6); Player.Automated=Automated;
+            Player.Initialize(this,MerazArt.Frame(false),6); Player.Automated=Automated;
             foreach(var plan in Design.Features)
             {
                 var feature=new GameObject(plan.Kind+" · "+plan.Id).AddComponent<DungeonFeature>();

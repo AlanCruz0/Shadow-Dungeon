@@ -105,14 +105,14 @@ namespace ShadowDungeon.SprintDaniel
         public void BuildMenu()
         {
             cover=TitleScene.Draw();
-            var art=Region("Fortaleza del eclipse",canvas,0,0,1,1).gameObject.AddComponent<RawImage>();
+            var art=Region("Cámara del templo",canvas,0,0,1,1).gameObject.AddComponent<RawImage>();
             art.texture=cover; art.raycastTarget=false;
-            var hero=Panel(canvas,"Meraz",.673f,.034f,.128f,.228f,Color.white);
-            hero.sprite=game.assets.Sprite("Hero"); hero.preserveAspect=true;
-            embers=new RectTransform[46];
+            var hero=Panel(canvas,"Meraz",.62f,.128f,.23f,.51f,Color.white);
+            hero.sprite=MerazArt.Portrait; hero.preserveAspect=true;
+            embers=new RectTransform[14];
             for(int i=0;i<embers.Length;i++)
             {
-                float x=.51f+Mathf.Repeat(i*.173f,.475f);
+                float x=(i%2==0?.568f:.895f)+.009f*Mathf.Sin(i);
                 float size=i%3==0?.003f:.0016f;
                 var ember=Panel(canvas,"Brasa",x,0,size,size*1.78f,i%2==0?gold:ivory);
                 ember.raycastTarget=false;
@@ -201,10 +201,10 @@ namespace ShadowDungeon.SprintDaniel
                 for(int i=0;i<embers.Length;i++)
                 {
                     float t=Mathf.Repeat(Time.unscaledTime*(.075f+.013f*(i%5))+i*.237f,1);
-                    float x=.51f+Mathf.Repeat(i*.173f,.475f)+.012f*Mathf.Sin(t*6+i);
+                    float x=(i%2==0?.568f:.895f)+.009f*Mathf.Sin(i)+.012f*Mathf.Sin(t*6+i);
                     var p=embers[i];
                     var size=p.anchorMax-p.anchorMin;
-                    p.anchorMin=new Vector2(x,t*.52f);
+                    p.anchorMin=new Vector2(x,.50f+t*.24f);
                     p.anchorMax=p.anchorMin+size;
                     p.GetComponent<Image>().canvasRenderer.SetAlpha(.8f*Mathf.Sin(t*Mathf.PI));
                 }
