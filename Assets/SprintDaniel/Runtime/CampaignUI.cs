@@ -92,7 +92,7 @@ namespace ShadowDungeon.SprintDaniel
             first.targetGraphic.color=new Color(.36f,.19f,.29f);
             var resume=ButtonAt(canvas,"CONTINUAR",.065f,.319f,.314f,.078f,game.ContinueRun);
             resume.interactable=CampaignState.HasCheckpoint;
-            ButtonAt(canvas,"CÓMO JUGAR",.065f,.223f,.314f,.078f,ShowControls);
+            ButtonAt(canvas,"TUTORIAL",.065f,.223f,.314f,.078f,game.Tutorial);
             ButtonAt(canvas,"SONIDO",.065f,.127f,.15f,.075f,ShowAudioSettings);
             ButtonAt(canvas,"CRÉDITOS",.229f,.127f,.15f,.075f,ShowCredits);
             ButtonAt(canvas,"SALIR",.065f,.042f,.15f,.06f,()=>Application.Quit());
@@ -168,13 +168,14 @@ namespace ShadowDungeon.SprintDaniel
             string current=game.Design.Subtitle;
             var cell=Vector2Int.FloorToInt(game.Player.transform.position);
             foreach(var r in game.Design.Rooms) if(r.Bounds.Contains(cell)) current=r.Name;
-            room.text=(game.levelIndex+1)+" / 3   ·   "+current;
+            room.text=game.Training?"TUTORIAL   ·   "+current:(game.levelIndex+1)+" / 3   ·   "+current;
             objective.text=Hint(cell);
             if(toastPanel!=null&&toastPanel.activeSelf&&Time.unscaledTime>toastUntil) toastPanel.SetActive(false);
             if(Time.unscaledTime>=mapAt) { mapAt=Time.unscaledTime+.2f; DrawMap(cell); }
         }
         string Hint(Vector2Int cell)
         {
+            if(game.Training) return "E · carteles y mecanismos     /     Palanca central · combate     /     Salida al norte";
             if(game.InTrial) return game.TrialHint;
             if(game.Boss!=null && game.Boss.Dead) return "Sube por el centro de la arena y cruza la salida con E.";
             if(game.Boss!=null && game.Boss.Active) return "Esquiva sus marcas. Ataca durante la recuperación.";
@@ -298,16 +299,6 @@ namespace ShadowDungeon.SprintDaniel
             if(bossPanel!=null) bossPanel.SetActive(false);
             if(toastPanel!=null) toastPanel.SetActive(false);
         }
-        public void ShowControls()
-        {
-            Modal("CÓMO JUGAR","WASD o flechas para moverte. Apunta con el ratón.\\nClic derecho para el arco. Clic izquierdo o Espacio por golpe. Encadena tres para un tajo amplio.\\nShift para rodar en la dirección de movimiento.\\nE para leer, activar y empujar. Tab abre el mapa.\\nEsc pausa o cierra. R permite reintentar al caer.\\n\\nSube desde las profundidades hasta el templo.",
-                new[]{"PISTAS DEL VIAJE","ENTENDIDO"},new Action[]{ShowHints,CloseDialog});
-        }
-        void ShowHints()
-        {
-            Modal("PISTAS DEL VIAJE","Busca los dos faros al norte. La llave está al este.\\nEn la Cripta, empuja los bloques hacia fuera y luego arriba.\\nLos cristales aparecen al vencer a la última oleada.\\nSi estás herido, los enemigos pueden soltar pociones azules.\\nToca las estrellas y dispara a las runas azules para congelar enemigos.\\nEl martillo sigue su golpe aunque ataques. Rueda al costado.\\nEn el templo, rompe los dos sellos violetas del Custodio.",
-                new[]{"CONTROLES","ENTENDIDO"},new Action[]{ShowControls,CloseDialog});
-        }
         public void ShowAudioSettings()
         {
             bool inMenu=game.levelIndex<0;
@@ -338,7 +329,7 @@ namespace ShadowDungeon.SprintDaniel
         }
         public void ShowCredits()
         {
-            Modal("SHADOW DUNGEONS","José Ángel Meraz Balderas · Tomas Eduardo Villegas Gomez\nOswaldo Nuñez Marrero · Daniel Eduardo Dominguez Montoya\nAlan Cruz Martinez\n\nArte: Dungeon Tale, de NullTale.\nFuente y efectos de la versión inicial: Kenney (CC0).\nCombate · E. Grieg, Peer Gynt I, op. 46, IV. Adaptación de la edición Peters de 1888.\nEquipo Shadow Dungeon.",
+            Modal("SHADOW DUNGEONS","José Ángel Meraz Balderas · Tomas Eduardo Villegas Gomez\nOswaldo Nuñez Marrero · Daniel Eduardo Dominguez Montoya\nAlan Cruz Martinez\n\nArte: Dungeon Tale, de NullTale.\nFuente y efectos de la versión inicial: Kenney (CC0).\nCustodio · Beethoven, Quinta sinfonía, I (1809).\nCombate · E. Grieg, Peer Gynt I, op. 46, IV. Adaptación de la edición Peters de 1888.\nEquipo Shadow Dungeon.",
                 new[]{game.Status==CampaignStatus.Victory?"VOLVER AL MENÚ":"VOLVER"},new Action[]{()=>{ if(game.Status==CampaignStatus.Victory) game.ReturnMenu(); else CloseDialog(); }});
         }
         public void HideModal()

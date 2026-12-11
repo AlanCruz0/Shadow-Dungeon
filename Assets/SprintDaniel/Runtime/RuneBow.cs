@@ -79,7 +79,7 @@ namespace ShadowDungeon.SprintDaniel
                 var actor=hit.GetComponent<CombatActor>();
                 if(actor!=null && actor!=game.Player && !actor.Dead)
                 {
-                    actor.TakeHit(2,point-direction,1);
+                    actor.TakeHit(4,point-direction,1);
                     return true;
                 }
                 var feature=hit.GetComponent<DungeonFeature>();

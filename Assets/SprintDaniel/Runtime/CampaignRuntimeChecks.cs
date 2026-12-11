@@ -362,6 +362,33 @@ namespace ShadowDungeon.SprintDaniel
             Check(Mathf.Abs(audio.MusicVolume-.18f)<.001f&&Mathf.Abs(audio.SfxVolume-.42f)<.001f,"Música y efectos tienen controles de volumen independientes");
             audio.SetVolumes(musicVolume,sfxVolume);
             yield return Capture("00-menu");
+            int saved=CampaignState.SavedLevel;
+            Game.Tutorial();
+            yield return new WaitForSecondsRealtime(1.4f);
+            Configure();
+            Check(Game.Training && Game.Design.Rooms.Count==1 && Game.Player.Health==4,"Sala de práctica independiente");
+            yield return Capture("tutorial");
+            Feature(FeatureKind.Reset,-1,"spar").Interact(Game.Player);
+            Check(Game.EncounterAlive("spar"),"Invocación de práctica");
+            var rival=Game.Enemies[0];
+            MovePlayer(rival.Body.position+Vector2.down*2);
+            Game.Player.Bow.Fire(Vector2.up);
+            yield return new WaitForSeconds(.3f);
+            Check(rival.Health==rival.MaxHealth-4,"El arco lunar inflige cuatro puntos");
+            rival.enabled=false;
+            var contact=new GameObject("Contacto").AddComponent<ShadowActor>();
+            contact.transform.position=new Vector2(15,13);
+            contact.Configure(Game,new EnemyPlan(15,13,true,Vector2.zero));
+            contact.Body.constraints=RigidbodyConstraints2D.FreezeAll;
+            MovePlayer(contact.Body.position+Vector2.down*.85f);
+            yield return new WaitForSeconds(1.15f);
+            Check(Game.Player.Health==5,"Un segundo de cercanía causa daño "+Game.Player.Health);
+            Destroy(contact.gameObject);
+            Game.Enemies[0].TakeHit(100,Game.Player.Body.position);
+            Check(Game.Released("spar"),"Cristal de práctica");
+            Game.ReturnMenu();
+            yield return new WaitForSecondsRealtime(1.5f);
+            Check(!Game.Training && saved==CampaignState.SavedLevel,"Salida del tutorial");
             yield return Press(Key.Enter);
             yield return new WaitForSecondsRealtime(1);
             Configure(); yield return Capture("01-entrada");
@@ -391,6 +418,7 @@ namespace ShadowDungeon.SprintDaniel
             Vector2 inputStart=Game.Player.Body.position;
             yield return Press(Key.W,.28f);
             Check(Game.Player.Body.position.y>inputStart.y+.3f,"W mueve al personaje mediante Input System");
+            MovePlayer(new Vector2(26.5f,6.5f));
             yield return Press(Key.E);
             Check(Game.UI.DialogOpen,"E lee la inscripción cercana mediante Input System");
             yield return Capture("01b-lectura");
@@ -436,10 +464,11 @@ namespace ShadowDungeon.SprintDaniel
             Check(enemy.Health==before-4,"Otro golpe se ejecuta sin esperar el ataque anterior");
             enemy.Body.constraints=RigidbodyConstraints2D.FreezeRotation;
             enemy.Body.linearVelocity=Vector2.zero; enemy.enabled=true;
-            MovePlayer((Vector2)enemy.transform.position+Vector2.right*3);
+            enemy.Body.position=new Vector2(30,10);
+            MovePlayer(new Vector2(38,10));
             float distance=Vector2.Distance(Game.Player.transform.position,enemy.transform.position);
             yield return new WaitForSeconds(1.4f);
-            Check(Vector2.Distance(Game.Player.transform.position,enemy.transform.position)<distance-.3f,"La Sombra persigue físicamente al jugador");
+            Check(Vector2.Distance(Game.Player.transform.position,enemy.transform.position)<distance-.3f,"El mago persigue hasta entrar en alcance de hechizo");
             FreezeEnemies(); MovePlayer(new Vector2(32.5f,10.5f));
             yield return Capture("02-entrada-galeria");
             var dummy=new GameObject("Objetivo de comprobación").AddComponent<ShadowActor>();
@@ -612,9 +641,9 @@ namespace ShadowDungeon.SprintDaniel
             Check(!Feature(FeatureKind.Door,-1,"crystals").Open,"La arena se cierra durante el combate");
             yield return Capture("08-custodio-mandoble");
             MovePlayer(new Vector2(33.5f,149.5f));
-            for(float elapsed=0;elapsed<20&&Game.Boss.PatternMask!=15;elapsed+=.2f) { Game.Player.Heal(6); yield return new WaitForSeconds(.2f); }
-            Check(Game.Boss.PatternMask==15,"El Custodio ejecuta mandoble, ondas, embestida y lluvia astral");
-            Check(Game.Boss.TakeHit(44,Game.Player.transform.position)&&Game.Boss.Enraged,"El Custodio entra en su segunda fase al perder un tercio de vida");
+            for(float elapsed=0;elapsed<32&&Game.Boss.PatternMask!=63;elapsed+=.2f) { Game.Player.Heal(6); yield return new WaitForSeconds(.2f); }
+            Check(Game.Boss.PatternMask==63,"El Custodio ejecuta mandoble, ondas, embestida, eclipse, lluvia y espiral");
+            Check(Game.Boss.TakeHit(66,Game.Player.transform.position)&&Game.Boss.Enraged,"El Custodio entra en su segunda fase al perder un tercio de vida");
             yield return new WaitForSeconds(.2f);
             Check(audio.CurrentMusic=="boss_enraged","La segunda fase del jefe intensifica la banda sonora");
             Check(Game.Boss.Guarded&&Game.Features.Count(f=>f.WardActive)==2,"La segunda fase despierta dos sellos destructibles");
@@ -624,10 +653,11 @@ namespace ShadowDungeon.SprintDaniel
             Check(Game.Boss.Health==guardedHealth,"Los sellos bloquean el daño hasta romperlos");
             foreach(var ward in Game.Features.Where(f=>f.Plan.Kind==FeatureKind.Ward)) { ward.Strike(); ward.Strike(); ward.Strike(); }
             Check(!Game.Boss.Guarded,"Romper ambos sellos retira la armadura del jefe");
-            Game.Boss.TakeHit(44,Game.Player.Body.position);
+            yield return new WaitForSeconds(.3f);
+            Game.Boss.TakeHit(66,Game.Player.Body.position);
             Check(Game.Boss.Phase==3,"El último tercio activa la tercera fase");
             int completed=Game.Boss.CompletedAttacks;
-            for(float elapsed=0;elapsed<20&&Game.Boss.CompletedAttacks<completed+4;elapsed+=.2f) { Game.Player.Heal(6); yield return new WaitForSeconds(.2f); }
+            for(float elapsed=0;elapsed<32&&Game.Boss.CompletedAttacks<completed+4;elapsed+=.2f) { Game.Player.Heal(6); yield return new WaitForSeconds(.2f); }
             Check(Game.Boss.CompletedAttacks>=completed+4,"La tercera fase conserva recuperación y completa sus cuatro dinámicas");
             yield return Capture("08b-custodio-fase-tres");
             Game.Boss.TakeHit(100,Game.Player.transform.position);

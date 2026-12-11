@@ -123,7 +123,7 @@ namespace ShadowDungeon.SprintDaniel
             {
                 dodgeDirection=lastMoveDirection;
                 dodgeUntil=Time.time+.18f; immuneUntil=Mathf.Max(immuneUntil,dodgeUntil);
-                Presentation.Roll(dodgeDirection); nextDodge=Time.time+1.15f;
+                Presentation.Dash(dodgeDirection); nextDodge=Time.time+1.15f;
                 Game.Sound("esquiva");
                 Game.Burst(transform.position,new Color(.7f,.85f,1,.65f),6);
             }
@@ -137,7 +137,7 @@ namespace ShadowDungeon.SprintDaniel
         {
             if(Game==null||!Game.CanPlay||Dead) { if(Body!=null) Body.linearVelocity=Vector2.zero; return; }
             if(Time.time<knockUntil) return;
-            Body.linearVelocity=Time.time<dodgeUntil?dodgeDirection*8f:input*(Time.time<speedUntil?4.8f:3.8f);
+            Body.linearVelocity=Time.time<dodgeUntil?dodgeDirection*8.8f:input*(Time.time<speedUntil?4.8f:3.8f);
         }
         void UpdateAim()
         {
@@ -169,12 +169,12 @@ namespace ShadowDungeon.SprintDaniel
             bool finisher=combo==3;
             Presentation.Pose(Facing,finisher?.29f:.2f);
             if(finisher) Game.Effects.Echo(Visual);
-            Game.Effects.Slash((Vector2)transform.position+Vector2.up*.3f,Facing,finisher?new Color(1,.75f,.25f):new Color(.4f,.88f,1),finisher?1.48f:1.12f,combo==2);
+            Game.Effects.Slash((Vector2)transform.position+Vector2.up*.3f,Facing,finisher?new Color(1,.75f,.25f):new Color(.4f,.88f,1),finisher?1.33f:1.01f,combo==2);
             Vector2 center=(Vector2)transform.position+Vector2.up*.3f+Facing*.78f;
             if(swordSwing!=null) StopCoroutine(swordSwing);
             swordSwing=StartCoroutine(SwingSword(Facing));
             var hit=new HashSet<CombatActor>();
-            foreach(var collider in Physics2D.OverlapCircleAll(center,finisher?.85f:.61f))
+            foreach(var collider in Physics2D.OverlapCircleAll(center,finisher?.765f:.549f))
             {
                 var actor=collider.GetComponent<CombatActor>();
                 if(actor!=null&&actor!=this&&hit.Add(actor)&&Game.LineClear(transform.position,actor.transform.position))
@@ -224,6 +224,7 @@ namespace ShadowDungeon.SprintDaniel
         public DungeonGame Game;
         public Vector2 Direction;
         public float Speed;
+        public int Damage=1;
         float age;
         void Update()
         {
@@ -233,7 +234,7 @@ namespace ShadowDungeon.SprintDaniel
             transform.position+=(Vector3)(Direction*Speed*Time.deltaTime);
             if(age>5f||!Game.Walkable(Vector2Int.FloorToInt(transform.position))) { Destroy(gameObject); return; }
             if(Vector2.Distance(transform.position,Game.Player.transform.position+Vector3.up*.2f)<.48f)
-            { Game.Player.TakeHit(1,transform.position); Destroy(gameObject); }
+            { Game.Player.TakeHit(Damage,transform.position); Destroy(gameObject); }
         }
     }
 }

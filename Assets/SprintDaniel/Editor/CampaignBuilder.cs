@@ -79,7 +79,7 @@ namespace ShadowDungeon.SprintDaniel.Editor
             EditorBuildSettings.scenes=scenes.ToArray();
             PlayerSettings.productName="Shadow Dungeon";
             PlayerSettings.companyName="Shadow Dungeon Team";
-            PlayerSettings.bundleVersion="1.5.0-daniel";
+            PlayerSettings.bundleVersion="1.6.0-daniel";
             PlayerSettings.defaultScreenWidth=1280; PlayerSettings.defaultScreenHeight=720;
             PlayerSettings.fullScreenMode=FullScreenMode.Windowed;
             PlayerSettings.resizableWindow=true; PlayerSettings.runInBackground=false;

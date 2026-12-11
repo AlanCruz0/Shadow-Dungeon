@@ -47,9 +47,9 @@ namespace ShadowDungeon.SprintDaniel
                 {
                     case FeatureKind.Sign: return "E · leer inscripción";
                     case FeatureKind.Block: return "E · empujar bloque";
-                    case FeatureKind.Reset: return "E · reiniciar contrapesos";
+                    case FeatureKind.Reset: return Plan.Id=="spar"?"E · invocar rival":"E · reiniciar contrapesos";
                     case FeatureKind.Rune: return "E · activar "+new[]{"LUNA","SOL","ESTRELLA"}[Plan.Value];
-                    case FeatureKind.Exit: return Game.levelIndex==0?"E · subir a la Cripta":Game.levelIndex==1?"E · subir al Templo":"E · cruzar el umbral y salir";
+                    case FeatureKind.Exit: return Game.Training?"E · terminar tutorial":Game.levelIndex==0?"E · subir a la Cripta":Game.levelIndex==1?"E · subir al Templo":"E · cruzar el umbral y salir";
                     case FeatureKind.Checkpoint: return "E · descansar y anclar el recuerdo";
                     case FeatureKind.Chest: return Open?"E · releer diario":Cursed?"E · cofre maldito  /  Vence a dos guardianes por un escudo":"E · abrir cofre";
                     case FeatureKind.Brazier: return "E · encender "+(Plan.Id=="astral"?"sello astral":"faro");
@@ -251,6 +251,7 @@ namespace ShadowDungeon.SprintDaniel
                     Game.UI.Lore(Plan.Text); break;
                 case FeatureKind.Checkpoint: Rest(player); break;
                 case FeatureKind.Exit:
+                    if(Game.Training) { Game.ReturnMenu(); break; }
                     if(Game.levelIndex==1&&(CampaignState.CrystalMask&3)!=3) Game.Toast("Todavía faltan cristales en la Cripta.",3);
                     else if(Game.levelIndex==2) Game.FinishCampaign();
                     else Game.Travel();
@@ -288,7 +289,7 @@ namespace ShadowDungeon.SprintDaniel
                         if(Game.Walkable(next)) StartCoroutine(PushTo(next)); else Game.Toast("El bloque no puede avanzar. La palanca permite reiniciar.",2);
                     }
                     break;
-                case FeatureKind.Reset: Game.ResetWeights(); break;
+                case FeatureKind.Reset: if(Plan.Id=="spar") Game.Summon(); else Game.ResetWeights(); break;
                 case FeatureKind.Rune: Game.ActivateRune(this); break;
                 case FeatureKind.Brazier: case FeatureKind.Valve:
                     if(!Activated)

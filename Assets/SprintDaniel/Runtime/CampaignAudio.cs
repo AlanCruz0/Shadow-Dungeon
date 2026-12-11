@@ -11,7 +11,7 @@ namespace ShadowDungeon.SprintDaniel
         const string SfxPreference="SprintDaniel.Audio.Sfx";
         const int VoiceCount=16;
         CampaignAssets assets;
-        AudioClip battleTheme;
+        AudioClip battleTheme, finalTheme, furyTheme;
         readonly AudioSource[] decks=new AudioSource[2];
         readonly AudioSource[] voices=new AudioSource[VoiceCount];
         readonly Dictionary<string,int> cueCounts=new Dictionary<string,int>();
@@ -60,12 +60,16 @@ namespace ShadowDungeon.SprintDaniel
                 return;
             }
             if(theme=="grieg" && battleTheme==null) battleTheme=MountainKing.Render();
-            var clip=theme=="grieg"?battleTheme:assets.Music(theme); if(clip==null) return;
+            if(theme=="boss" && finalTheme==null) finalTheme=Fifth.Render(false);
+            if(theme=="boss_enraged" && furyTheme==null) furyTheme=Fifth.Render(true);
+            var clip=theme switch {
+                "grieg"=>battleTheme, "boss"=>finalTheme, "boss_enraged"=>furyTheme, _=>assets.Music(theme)
+            }; if(clip==null) return;
             bool align=CurrentMusic=="boss"&&theme=="boss_enraged";
             float cursor=align && decks[currentDeck].isPlaying?decks[currentDeck].time:0;
             currentDeck=1-currentDeck;
             decks[currentDeck].Stop(); decks[currentDeck].clip=clip;
-            decks[currentDeck].pitch=theme=="grieg"?1.16f:1;
+            decks[currentDeck].pitch=theme=="grieg"?1.16f:theme=="boss_enraged"?1.19f:1;
             if(align) decks[currentDeck].time=Mathf.Repeat(cursor,clip.length);
             decks[currentDeck].volume=0; decks[currentDeck].Play();
             fade=0; fadeDuration=Mathf.Max(.05f,seconds); CurrentMusic=theme;

@@ -48,7 +48,7 @@ namespace ShadowDungeon.SprintDaniel
             if(Initialized) return;
             Initialized=true; Current=this; Time.timeScale=1;
             if(assets==null) throw new InvalidOperationException("La escena no tiene recursos de campaña.");
-            Design=LevelDesign.Create(levelIndex<0?2:levelIndex);
+            Design=training?LevelDesign.Practice():LevelDesign.Create(levelIndex<0?2:levelIndex);
             Audio=CampaignAudio.Ensure(assets);
             Effects=gameObject.AddComponent<CampaignEffects>(); Effects.Game=this;
             Audio.SetMusic(levelIndex<0?"menu":new[]{"entrada","cripta","santuario"}[levelIndex]);
@@ -74,13 +74,14 @@ namespace ShadowDungeon.SprintDaniel
             {
                 if(levelIndex==2&&CampaignState.CrystalMask==0) { CampaignState.Collect(0); CampaignState.Collect(1); }
                 CampaignState.EnterLevel(levelIndex);
-                CampaignState.SaveLevel(levelIndex);
+                if(!training) CampaignState.SaveLevel(levelIndex);
                 BuildActorsAndFeatures();
                 InitializeTrials();
                 Status=CampaignStatus.Playing; UI.BuildHUD();
                 SnapCamera();
-                if(CampaignState.CompletedTrials>0) Toast("Recuerdo restaurado. Sigue hacia el norte.",2);
-                else Toast(Design.Opening,6);
+                if(training) StartLesson();
+                else if(CampaignState.CompletedTrials>0) Toast("Recuerdo restaurado. Sigue hacia el norte.",2);
+                else if(levelIndex>0) Toast(Design.Opening,6);
             }
         }
         void BuildWorld()
@@ -279,7 +280,7 @@ namespace ShadowDungeon.SprintDaniel
         }
         public void CheckWeightPuzzle()
         {
-            if(levelIndex!=1||WeightSolved) return;
+            if((levelIndex!=1&&!training)||WeightSolved) return;
             int count=0; foreach(var f in Features) if(f.Plan.Kind==FeatureKind.Plate&&PlateOccupied(f)) count++;
             if(count>=2)
             {
@@ -363,6 +364,7 @@ namespace ShadowDungeon.SprintDaniel
         public void Resume() { if(Status!=CampaignStatus.Paused) return; UI.HideModal(); Player.ResetAttackInput(); Status=CampaignStatus.Playing; Time.timeScale=1; }
         public void Retry()
         {
+            if(training) { Tutorial(); return; }
             CampaignState.PrepareRetry(levelIndex); Time.timeScale=1;
             SceneManager.LoadScene(CampaignState.Scenes[levelIndex]);
         }
@@ -372,7 +374,7 @@ namespace ShadowDungeon.SprintDaniel
         {
             Time.timeScale=1; SceneManager.LoadScene(CampaignState.Scenes[Mathf.Clamp(level,0,2)]);
         }
-        public void ReturnMenu() { Time.timeScale=1; SceneManager.LoadScene("SD_Menu"); }
+        public void ReturnMenu() { training=false; Time.timeScale=1; SceneManager.LoadScene("SD_Menu"); }
         public void Travel()
         {
             if(!CanPlay||levelIndex>=2||CampaignState.CompletedTrials!=LevelDesign.TrialCount) return;
@@ -437,12 +439,13 @@ namespace ShadowDungeon.SprintDaniel
         }
         public void Telegraph(Vector2 point,float radius,float duration,Color color)
         { Effects.Area(point,radius,duration,color); }
-        public void Projectile(Vector2 point,Vector2 direction,float speed)
+        public void Projectile(Vector2 point,Vector2 direction,float speed,int damage=1,Color? tint=null)
         {
-            var obj=SpriteObject("Proyectil del sello",assets.Sprite("Arrow_Shot"),point,15);
+            var obj=SpriteObject("Magia",AscentIcons.Star,point,15);
+            obj.transform.localScale=Vector3.one*.72f;
             obj.transform.rotation=Quaternion.Euler(0,0,Mathf.Atan2(direction.y,direction.x)*Mathf.Rad2Deg);
-            obj.GetComponent<SpriteRenderer>().color=new Color(1,.55f,.9f);
-            var shot=obj.AddComponent<SealProjectile>(); shot.Game=this; shot.Direction=direction; shot.Speed=speed;
+            obj.GetComponent<SpriteRenderer>().color=tint??new Color(1,.55f,.9f);
+            var shot=obj.AddComponent<SealProjectile>(); shot.Game=this; shot.Direction=direction; shot.Speed=speed; shot.Damage=damage;
         }
         public void Burst(Vector2 point,Color color,int count)
         {

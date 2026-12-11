@@ -6,6 +6,7 @@ namespace ShadowDungeon.SprintDaniel
 {
     public sealed class CustodianActor : CombatActor
     {
+        protected override float HitImmunitySeconds => .23f;
         protected override string HitCue { get { return "impacto_metal"; } }
         public bool Active { get; private set; }
         public int CompletedAttacks { get; private set; }
@@ -17,6 +18,7 @@ namespace ShadowDungeon.SprintDaniel
             get { foreach(var f in Game.Features) if(f.WardActive) return true; return false; }
         }
         bool busy;
+        GameObject sanctuary;
         int pattern,lastPhase=1;
         float nextAttack,routeAt;
         Vector2 forcedVelocity;
@@ -27,7 +29,7 @@ namespace ShadowDungeon.SprintDaniel
         float nextPulse;
         public void Configure(DungeonGame game)
         {
-            Initialize(game,game.assets.Sprite("Char_Skeletone"),132);
+            Initialize(game,game.assets.Sprite("Char_Skeletone"),198);
             Presentation.SetSize(Vector3.one*2.95f);
             Visual.transform.localScale=Vector3.one*2.95f;
             baseColor=new Color(1,.74f,.37f); Visual.color=baseColor;
@@ -98,17 +100,56 @@ namespace ShadowDungeon.SprintDaniel
         IEnumerator AttackPattern()
         {
             busy=true; forcedVelocity=Vector2.zero; Body.linearVelocity=Vector2.zero;
-            int current=pattern++%4;
+            int current=pattern++%6;
             if(current==0) yield return Slam();
             else if(current==1) yield return Waves();
             else if(current==2) yield return Dash();
-            else yield return FallingStars();
+            else if(current==3) yield return Eclipse();
+            else if(current==4) yield return FallingStars();
+            else yield return Spiral();
             if(Dead) yield break;
             CompletedAttacks++; PatternMask|=1<<current;
             Game.UI.BossIntent(Guarded?"SELLOS ACTIVOS · rompe los dos sellos laterales":"RECUPERACIÓN · acércate y ataca");
             hammer.enabled=false; forcedVelocity=Vector2.zero;
             yield return new WaitForSeconds(Phase==3?.68f:.95f);
             busy=false; nextAttack=Time.time+.4f;
+        }
+        IEnumerator Eclipse()
+        {
+            Game.UI.BossIntent("ECLIPSE · entra en el refugio azul");
+            Game.Sound("aviso_custodio");
+            Vector2 player=Game.Player.Body.position;
+            Vector2 refuge=new Vector2(player.x<43?40:46,player.y<143?140:146);
+            sanctuary=Game.Disk(refuge,2.1f,new Color(.1f,.88f,1,.68f),6);
+            var sigil=Game.SpriteObject("Refugio",Game.assets.Sprite("Item_Shield"),refuge,7);
+            sigil.transform.SetParent(sanctuary.transform,true);
+            float duration=Phase==3?2.1f:2.65f;
+            for(float elapsed=0;elapsed<duration;elapsed+=.35f)
+            {
+                Game.Effects.Pulse(refuge,2.2f,Color.cyan);
+                Game.Effects.Pulse(Body.position,2+elapsed*4,Color.red);
+                yield return new WaitForSeconds(.35f);
+            }
+            Destroy(sanctuary);
+            Game.Shake(.22f);
+            Game.Sound("mandoble");
+            if(Vector2.Distance(Game.Player.Body.position,refuge)>2.1f) Game.Player.TakeHit(4,Body.position);
+        }
+        IEnumerator Spiral()
+        {
+            Game.UI.BossIntent("ESPIRAL · gira entre los rayos");
+            Game.Telegraph(Body.position,2,.7f,Color.red);
+            yield return new WaitForSeconds(.7f);
+            for(int step=0;step<5+Phase;step++)
+            {
+                Game.Effects.Pulse(Body.position,1.8f,Color.magenta);
+                for(int ray=0;ray<4;ray++)
+                {
+                    Vector2 heading=Quaternion.Euler(0,0,step*15+ray*90)*Vector2.right;
+                    Game.Projectile(Body.position,heading,4.6f,2,Color.magenta);
+                }
+                yield return new WaitForSeconds(.23f);
+            }
         }
         IEnumerator Slam()
         {
@@ -129,7 +170,7 @@ namespace ShadowDungeon.SprintDaniel
                 Game.Effects.Pulse(impact,2.1f,Color.yellow);
                 Game.Effects.Impact(impact,new Color(1,.7f,.4f));
                 Game.Burst(impact,new Color(1,.53f,.2f),28); Game.Shake(.2f); Game.Sound("mandoble");
-                if(Vector2.Distance(Game.Player.Body.position,impact)<1.85f&&Game.LineClear(impact,Game.Player.Body.position)) Game.Player.TakeHit(2,impact,6);
+                if(Vector2.Distance(Game.Player.Body.position,impact)<1.85f&&Game.LineClear(impact,Game.Player.Body.position)) Game.Player.TakeHit(3,impact,6);
                 yield return new WaitForSeconds(.22f);
             }
         }
@@ -156,7 +197,7 @@ namespace ShadowDungeon.SprintDaniel
                 Vector2 next=Body.position+direction*.8f;
                 if(next.x<32||next.x>54||next.y<136||next.y>150||!Game.Walkable(Vector2Int.FloorToInt(next))) break;
                 forcedVelocity=direction*7;
-                if(Vector2.Distance(Body.position,Game.Player.Body.position)<1.2f) Game.Player.TakeHit(2,Body.position,5);
+                if(Vector2.Distance(Body.position,Game.Player.Body.position)<1.2f) Game.Player.TakeHit(3,Body.position,5);
                 if(Mathf.FloorToInt(t*50)%5==0) Game.Effects.Echo(Visual,.25f);
                 yield return new WaitForFixedUpdate();
             }
@@ -180,7 +221,7 @@ namespace ShadowDungeon.SprintDaniel
                 if(Dead) yield break;
                 Game.Effects.Pulse(p,1.4f,new Color(.8f,.48f,1));
                 Game.Effects.Impact(p,new Color(.85f,.6f,1)); Game.Burst(p,new Color(.75f,.45f,1),22); Game.Sound("onda_sello");
-                if(Vector2.Distance(p,Game.Player.Body.position)<1.25f) Game.Player.TakeHit(1,p);
+                if(Vector2.Distance(p,Game.Player.Body.position)<1.25f) Game.Player.TakeHit(2,p);
                 yield return new WaitForSeconds(.18f);
             }
         }
@@ -192,7 +233,7 @@ namespace ShadowDungeon.SprintDaniel
             for(int i=0;i<8;i++)
             {
                 float a=(offset+i*45)*Mathf.Deg2Rad;
-                Game.Projectile(Body.position+Vector2.up*.3f,new Vector2(Mathf.Cos(a),Mathf.Sin(a)),Phase==3?5.1f:4.1f);
+                Game.Projectile(Body.position+Vector2.up*.3f,new Vector2(Mathf.Cos(a),Mathf.Sin(a)),Phase==3?5.1f:4.1f,2);
             }
         }
         public override bool TakeHit(int amount,Vector2 origin,float force=4)
@@ -203,7 +244,7 @@ namespace ShadowDungeon.SprintDaniel
         }
         protected override void Die()
         {
-            StopAllCoroutines(); Body.linearVelocity=Vector2.zero;
+            StopAllCoroutines(); if(sanctuary!=null) Destroy(sanctuary); Body.linearVelocity=Vector2.zero;
             Game.Burst(transform.position,new Color(1,.8f,.35f),60);
             Game.Sound("muerte_custodio"); Visual.enabled=false; hammer.enabled=shield.enabled=false;
             Active=false; GetComponent<CircleCollider2D>().enabled=false;

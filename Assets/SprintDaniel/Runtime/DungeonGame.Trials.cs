@@ -26,7 +26,7 @@ namespace ShadowDungeon.SprintDaniel
             Sound("acertijo");
             Toast("Runa rota. El pulso de hielo detiene a la guardia.",2);
             foreach(var enemy in Enemies)
-                if(enemy!=null && enemy.Encounter==Battle) enemy.Freeze();
+                if(enemy!=null && (Training || enemy.Encounter==Battle)) enemy.Freeze();
             return true;
         }
         DungeonFeature prize;
@@ -81,6 +81,7 @@ namespace ShadowDungeon.SprintDaniel
 
         void UpdateTrials()
         {
+            if(Training) { PracticeUpdate(); return; }
             if (!InTrial)
             {
                 if(Boss==null || !Boss.Active)
@@ -281,6 +282,7 @@ namespace ShadowDungeon.SprintDaniel
 
         void RewardDefeat(ShadowActor enemy)
         {
+            if(Training && enemy.Encounter=="spar") PracticeReward();
             if (enemy.Encounter==Battle && !EncounterAlive(Battle)) waveAt=Mathf.Max(waveAt,Time.time+1.1f);
             if ((enemy.Encounter=="archivo" || enemy.Encounter=="escriba" || enemy.Encounter=="jardin") && !EncounterAlive(enemy.Encounter))
                 Toast("Maldición rota. Regresa al cofre y pulsa E.",3);

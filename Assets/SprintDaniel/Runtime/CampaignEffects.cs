@@ -147,8 +147,9 @@ namespace ShadowDungeon.SprintDaniel
     {
         CombatActor actor;
         Vector3 size;
-        float poseUntil,poseDuration,hitUntil,rollUntil,spin;
-        public void Roll(Vector2 travel) { rollUntil=Time.time+.18f; spin=travel.x<0?360:-360; }
+        float poseUntil,poseDuration,hitUntil,dashUntil;
+        Vector2 dashDirection;
+        public void Dash(Vector2 travel) { dashUntil=Time.time+.18f; dashDirection=travel; }
         Vector2 direction;
         SpriteRenderer healthTrack,healthFill;
         public void Initialize(CombatActor owner)
@@ -180,11 +181,13 @@ namespace ShadowDungeon.SprintDaniel
                 if(enemy.Fast) tilt+=Mathf.Sin(phase*2)*13*moving;
                 if(enemy.Role==EnemyRole.Sentinel) tilt+=moving*Mathf.Sin(phase)*7;
             }
-            if(rollUntil>Time.time)
+            if(dashUntil>Time.time)
             {
-                float progress=1-(rollUntil-Time.time)/.18f;
-                tilt+=spin*progress;
-                transform.localPosition+=Vector3.up*(.48f*Mathf.Sin(progress*Mathf.PI));
+                float surge=Mathf.Sin((dashUntil-Time.time)*Mathf.PI/.18f);
+                tilt=0;
+                transform.localPosition=(Vector3)dashDirection*(surge*.13f);
+                transform.localScale=new Vector3(1+.15f*surge,1-.12f*surge,1);
+                actor.Visual.flipX=dashDirection.x<0;
             }
             transform.localRotation=Quaternion.Euler(0,0,tilt);
             if(healthTrack!=null)

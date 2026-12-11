@@ -96,7 +96,6 @@ namespace ShadowDungeon.SprintDaniel
             Passage(16,8,24,8,3); Passage(10,13,10,22,3);
             Passage(32,15,32,22,3); Passage(18,27,25,27,2); Passage(40,27,48,27,2);
             Solid(28,7,2,2); Solid(34,11,2,2); Solid(30,28,2,2);
-            F(FeatureKind.Sign,8,10,text:"MERAZ\nWASD / flechas: moverte. Mouse: apuntar.\nClic izquierdo o Espacio: espada hacia el cursor.\nShift: esquiva. E: interactuar. Tab: mapa.\nEncadena tres golpes para dar un tajo amplio.");
             F(FeatureKind.Sign,26,6,text:"No des la espalda a las Sombras.\nSu luz roja anuncia peligro. Un golpe las hace retroceder.");
             F(FeatureKind.Sign,8,29,text:"ARCHIVO DE LOS GUARDIANES\n«La Cripta conserva dos fragmentos.\nEl tercero permanece en el Santuario.\nSin los tres, el Custodio no romperá su juramento».");
             F(FeatureKind.Chest,15,29,"archivo",text:"Hallaste el diario de un guardián.\nLas trampas avisan con luz ámbar antes de activarse.");
