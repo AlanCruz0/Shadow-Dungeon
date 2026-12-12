@@ -6,6 +6,18 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
+    path: Assets/SprintDaniel/Scenes/SD_Menu.unity
+    guid: 6f0dbc0337976d54b87303d24e828c9c
+  - enabled: 1
+    path: Assets/SprintDaniel/Scenes/SD_Entrada.unity
+    guid: a810eef164b56c24c9d2ad3e006074ce
+  - enabled: 1
+    path: Assets/SprintDaniel/Scenes/SD_Cripta.unity
+    guid: bacf42ff010da5640ba0fea57e51b857
+  - enabled: 1
+    path: Assets/SprintDaniel/Scenes/SD_Santuario.unity
+    guid: e9a1a4040d4735e4b8fef5c6f7b8de94
+  - enabled: 1
     path: Assets/Scenes/Menu.unity
     guid: 51cabf62381461041a7654ff92872d55
   - enabled: 1

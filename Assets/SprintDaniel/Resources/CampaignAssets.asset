@@ -1,0 +1,515 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bd1c0a0c83450d84481c248f52a30eb1, type: 3}
+  m_Name: CampaignAssets
+  m_EditorClassIdentifier: Assembly-CSharp::ShadowDungeon.SprintDaniel.CampaignAssets
+  sprites:
+  - name: Wall_T
+    sprite: {fileID: -2142120423, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Decal_K
+    sprite: {fileID: -2058893030, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Decal_AyeA
+    sprite: {fileID: -2046295738, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Prop_Env_C_R
+    sprite: {fileID: -2035963036, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Prop_Env_C_D
+    sprite: {fileID: -2012984758, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Wall_K
+    sprite: {fileID: -1974119961, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Decal_H
+    sprite: {fileID: -1921173378, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Item_Shroom_Blue
+    sprite: {fileID: -1805323413, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Char_Skeletone
+    sprite: {fileID: -1797346199, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Prop_Vase_B
+    sprite: {fileID: -1789572953, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Prop_Skull
+    sprite: {fileID: -1752388792, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Char_Snake
+    sprite: {fileID: -1721448698, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Env_Heart
+    sprite: {fileID: -1706695883, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Decal_F
+    sprite: {fileID: -1691966351, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Decal_P
+    sprite: {fileID: -1682592569, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Floor_A
+    sprite: {fileID: -1666500734, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Wall_F
+    sprite: {fileID: -1618839282, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Prop_GrassA
+    sprite: {fileID: -1618667294, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Env_Chess_A
+    sprite: {fileID: -1607882866, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Floor_B
+    sprite: {fileID: -1595162582, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Prop_Root_B
+    sprite: {fileID: -1584491744, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Decal_V
+    sprite: {fileID: -1565000509, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Wall_M
+    sprite: {fileID: -1534721541, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Env_Grave
+    sprite: {fileID: -1531140831, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Prop_SB
+    sprite: {fileID: -1525626827, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Prop_Chain_A
+    sprite: {fileID: -1506547402, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Item_Scroll_Yellow
+    sprite: {fileID: -1506077898, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Prop_Env_C_L
+    sprite: {fileID: -1483805919, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Wall_U
+    sprite: {fileID: -1456630376, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Carpet_A
+    sprite: {fileID: -1455102901, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Wall_R
+    sprite: {fileID: -1451167010, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Item_Map
+    sprite: {fileID: -1420986800, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Wall_G
+    sprite: {fileID: -1411442107, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Env_GraveC
+    sprite: {fileID: -1370119681, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Sign_0
+    sprite: {fileID: -1344176758, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Env_Chess_C
+    sprite: {fileID: -1331583336, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Item_Dimond
+    sprite: {fileID: -1310023052, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Carpet_LT
+    sprite: {fileID: -1301881515, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Prop_Env_D
+    sprite: {fileID: -1300424757, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Prop_Env_J
+    sprite: {fileID: -1293698945, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Env_GraveD
+    sprite: {fileID: -1279033085, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Item_Shield
+    sprite: {fileID: -1272935615, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Env_Chess_B
+    sprite: {fileID: -1237704566, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Env_Lever_On
+    sprite: {fileID: -1199559167, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Env_GraveEars
+    sprite: {fileID: -1183305989, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Prop_Env_H
+    sprite: {fileID: -1138602866, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Prop_Shrooms
+    sprite: {fileID: -1134052594, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Decal_U
+    sprite: {fileID: -1122954699, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Item_Book_Green
+    sprite: {fileID: -1101730668, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Floor_D
+    sprite: {fileID: -1071430000, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Splatter
+    sprite: {fileID: -1070253990, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Carpet_Scrap
+    sprite: {fileID: -1019520017, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Item_Arrow
+    sprite: {fileID: -1011920623, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Char_Slime
+    sprite: {fileID: -995825184, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Prop_Vase_D
+    sprite: {fileID: -970533305, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Carpet_RT
+    sprite: {fileID: -952505449, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Carpet_MT
+    sprite: {fileID: -951497358, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Wall_L
+    sprite: {fileID: -927853154, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Item_Scroll_Green
+    sprite: {fileID: -927312385, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Env_Sign
+    sprite: {fileID: -907556744, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Decal_Spot
+    sprite: {fileID: -892691430, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Prop_Dirt
+    sprite: {fileID: -886250686, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Env_Elder
+    sprite: {fileID: -850471406, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Carpet_RB
+    sprite: {fileID: -827355599, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Floor_Wood
+    sprite: {fileID: -825250436, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Prop_Root_E
+    sprite: {fileID: -816199579, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Prop_Chain_B
+    sprite: {fileID: -795952930, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Decal_B
+    sprite: {fileID: -707480132, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Env_Ladder_Down
+    sprite: {fileID: -691281063, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Prop_Bone
+    sprite: {fileID: -684481851, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Item_Hammer
+    sprite: {fileID: -642366173, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Decal_A
+    sprite: {fileID: -611147340, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Env_Spot
+    sprite: {fileID: -604045147, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Prop_Root_K
+    sprite: {fileID: -582687167, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Floor_Dirt
+    sprite: {fileID: -570979032, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Env_Door_H
+    sprite: {fileID: -556686816, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Prop_Vase_A
+    sprite: {fileID: -484646789, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Prop_Green
+    sprite: {fileID: -484180597, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Prop_Env_X
+    sprite: {fileID: -454100882, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Decal_E
+    sprite: {fileID: -427312282, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Prop_Hand
+    sprite: {fileID: -346474338, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Wall_A
+    sprite: {fileID: -336712622, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Prop_Pipe_a
+    sprite: {fileID: -316403093, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Carpet_LB
+    sprite: {fileID: -306366011, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Prop_Env_B
+    sprite: {fileID: -284209811, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Wall_N
+    sprite: {fileID: -282417502, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Prop_Env_O
+    sprite: {fileID: -262914701, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Decal_G
+    sprite: {fileID: -260046132, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Char_Sunflower
+    sprite: {fileID: -244875748, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Carpet_LM
+    sprite: {fileID: -208765978, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Spikes_Act
+    sprite: {fileID: -159143175, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Prop_Pipe_C
+    sprite: {fileID: -139847526, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Env_Door_V
+    sprite: {fileID: -125072430, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Prop_Env_E
+    sprite: {fileID: -106724472, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Prop_Root_D
+    sprite: {fileID: -99156351, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Decal_J
+    sprite: {fileID: -68626763, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Env_Altar
+    sprite: {fileID: -37777645, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Decal_M
+    sprite: {fileID: -34978310, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Decal_D
+    sprite: {fileID: -30625615, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Prop_Env_U
+    sprite: {fileID: -15204193, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Prop_Env_M
+    sprite: {fileID: -7795564, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Prop_Env_L
+    sprite: {fileID: 30343017, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Char_Bat
+    sprite: {fileID: 94621673, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Env_Lever_Off
+    sprite: {fileID: 99464782, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Wall_H
+    sprite: {fileID: 136009948, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Prop_Root_F
+    sprite: {fileID: 158396877, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Wall_D
+    sprite: {fileID: 163553986, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Char_Rat
+    sprite: {fileID: 185838283, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Arrow_Shot
+    sprite: {fileID: 210736301, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Item_Scroll_Blue
+    sprite: {fileID: 238567831, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Env_GraveB
+    sprite: {fileID: 269235476, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Carpet_C
+    sprite: {fileID: 297017320, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Spikes
+    sprite: {fileID: 297060149, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Prop_Web
+    sprite: {fileID: 303788756, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Env_Ladder_Up
+    sprite: {fileID: 314639905, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Carpet_MB
+    sprite: {fileID: 334249803, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Floor_Metal
+    sprite: {fileID: 347329323, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Decal_X
+    sprite: {fileID: 363875753, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Item_Poition_Red
+    sprite: {fileID: 366320403, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Item_Poition_Yellow
+    sprite: {fileID: 371750197, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Floor_C
+    sprite: {fileID: 425766875, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Wall_P
+    sprite: {fileID: 488757355, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Item_Scroll_Red
+    sprite: {fileID: 513552516, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Prop_Env_P
+    sprite: {fileID: 571521046, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Prop_Pipe_B
+    sprite: {fileID: 585907288, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Prop_Vase_E
+    sprite: {fileID: 611425386, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Item_Shroom_Green
+    sprite: {fileID: 619746431, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Item_Apple
+    sprite: {fileID: 660100884, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Prop_Env_F
+    sprite: {fileID: 664604394, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Decal_N
+    sprite: {fileID: 670859671, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Char_Heat
+    sprite: {fileID: 708095310, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Decal_C
+    sprite: {fileID: 822998881, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Prop_Env_Z
+    sprite: {fileID: 839971051, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Prop_Env_K
+    sprite: {fileID: 863817575, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Wall_O
+    sprite: {fileID: 945872154, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Floor_Flash
+    sprite: {fileID: 963518308, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Hero
+    sprite: {fileID: 977608448, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Wall_B
+    sprite: {fileID: 1029825438, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Prop_Env_G
+    sprite: {fileID: 1068092737, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Env_Chess_Small
+    sprite: {fileID: 1121968279, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Prop_Vase_C
+    sprite: {fileID: 1151381906, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Item_Poition_Green
+    sprite: {fileID: 1151777253, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Decal_ShadeA
+    sprite: {fileID: 1192379162, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Prop_Root_C
+    sprite: {fileID: 1264957957, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Carpet_RM
+    sprite: {fileID: 1281287869, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Item_candle
+    sprite: {fileID: 1292866838, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Decal_L
+    sprite: {fileID: 1311229232, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Decal_Z
+    sprite: {fileID: 1313925640, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Prop_SC
+    sprite: {fileID: 1319269089, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Carpet_M
+    sprite: {fileID: 1322024420, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Item_Sword
+    sprite: {fileID: 1329060588, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Prop_SA
+    sprite: {fileID: 1356355480, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Wall_E
+    sprite: {fileID: 1370030181, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Prop_Candles
+    sprite: {fileID: 1372235865, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Prop_TreeB
+    sprite: {fileID: 1391007285, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Env_Carpet_Large
+    sprite: {fileID: 1391986762, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Env_GraveA
+    sprite: {fileID: 1418228880, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Item_Book_Blue
+    sprite: {fileID: 1434532128, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Prop_Root_G
+    sprite: {fileID: 1448212059, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Env_Key
+    sprite: {fileID: 1457225418, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Prop_Env_C_R_B
+    sprite: {fileID: 1474633318, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Env_lock
+    sprite: {fileID: 1478665527, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Decal_AyeB
+    sprite: {fileID: 1521290738, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Item_Book_Yellow
+    sprite: {fileID: 1564639598, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Char_Trader
+    sprite: {fileID: 1604015474, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Item_Poition_Blue
+    sprite: {fileID: 1629623867, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Item_Shroom_Red
+    sprite: {fileID: 1668925936, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Prop_Env_C
+    sprite: {fileID: 1669285527, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Decal_Star
+    sprite: {fileID: 1672001090, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Prop_GrassB
+    sprite: {fileID: 1708659442, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Prop_Root_A
+    sprite: {fileID: 1720678459, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Char_Eye
+    sprite: {fileID: 1725372122, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Wall_Y
+    sprite: {fileID: 1777538168, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Decal_ShadeB
+    sprite: {fileID: 1777575153, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Prop_TreeC
+    sprite: {fileID: 1789686361, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Decal_O
+    sprite: {fileID: 1795507151, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Item_Book_Red
+    sprite: {fileID: 1834518398, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Prop_Env_I
+    sprite: {fileID: 1883923428, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Item_Heart
+    sprite: {fileID: 1903202154, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Floor_Red
+    sprite: {fileID: 1933650392, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Prop_Env_A
+    sprite: {fileID: 1984791423, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Item_Shroom_Yellow
+    sprite: {fileID: 2010487683, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Prop_TreeA
+    sprite: {fileID: 2061441458, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Carpet_B
+    sprite: {fileID: 2080420847, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: Wall_C
+    sprite: {fileID: 2089584849, guid: b631ed305dfd43c488e0f8edf5c829bc, type: 3}
+  - name: anim:Hero
+    sprite: {fileID: -4960573680504786857, guid: 61ed7a01b532c17489ff08570db6ce7f, type: 3}
+  - name: anim:Torch
+    sprite: {fileID: -3810467033143258605, guid: c9987513481982b4da5422edf0acd5c0, type: 3}
+  - name: anim:Fx
+    sprite: {fileID: -3956799223735679991, guid: cedaf9704aa4e8c498cff6e0c91d9d04, type: 3}
+  - name: anim:Spikes
+    sprite: {fileID: 723972566288164740, guid: 59b073febc42ec44aafa6820848164f4, type: 3}
+  - name: anim:Coin
+    sprite: {fileID: 1168297295797375475, guid: 570c93553543a85408c7d8694177449a, type: 3}
+  - name: anim:Bubbles
+    sprite: {fileID: -7808035350770131620, guid: c9eb9c8e6266c284cb5f79add2324dd0, type: 3}
+  animations:
+  - name: Hero
+    controller: {fileID: -1530914911803435097, guid: 61ed7a01b532c17489ff08570db6ce7f, type: 3}
+  - name: Torch
+    controller: {fileID: -9139292408224893038, guid: c9987513481982b4da5422edf0acd5c0, type: 3}
+  - name: Fx
+    controller: {fileID: 8388605222204463236, guid: cedaf9704aa4e8c498cff6e0c91d9d04, type: 3}
+  - name: Spikes
+    controller: {fileID: 471777451815714848, guid: 59b073febc42ec44aafa6820848164f4, type: 3}
+  - name: Coin
+    controller: {fileID: 3614781932626203623, guid: 570c93553543a85408c7d8694177449a, type: 3}
+  - name: Bubbles
+    controller: {fileID: -2253116789402981346, guid: c9eb9c8e6266c284cb5f79add2324dd0, type: 3}
+  sounds:
+  - name: dano
+    clip: {fileID: 8300000, guid: 2133543d1f4647d4fbc0e3e87028d40b, type: 3}
+  - name: derrota
+    clip: {fileID: 8300000, guid: 4103dbc35bdde924dbfb5f5b1b85619b, type: 3}
+  - name: espada
+    clip: {fileID: 8300000, guid: 5dfb455bbd31e4b459869066598de188, type: 3}
+  - name: golpe
+    clip: {fileID: 8300000, guid: 7d74f62ec2434744ba8eed2211c2de87, type: 3}
+  - name: llave
+    clip: {fileID: 8300000, guid: 4a517a8a24189c0408ceb57a623841f4, type: 3}
+  - name: puerta_abrir
+    clip: {fileID: 8300000, guid: 45dc2a2da0a5263469cd7f2ba0e8d945, type: 3}
+  - name: puerta_cerrada
+    clip: {fileID: 8300000, guid: 53f358bf21ee1284ea65f0dfce491235, type: 3}
+  - name: sombra_desaparece
+    clip: {fileID: 8300000, guid: 9814d33610911dd47ab637512ae0f655, type: 3}
+  - name: victoria
+    clip: {fileID: 8300000, guid: eccb9ab58ceb95b42bf31e25d4ada421, type: 3}
+  - name: acertijo
+    clip: {fileID: 8300000, guid: 40a81e4175e320f449b871942722da25, type: 3}
+  - name: aviso_acechador
+    clip: {fileID: 8300000, guid: f28aa4f3bf5e4834eb2efe25a33ff033, type: 3}
+  - name: aviso_custodio
+    clip: {fileID: 8300000, guid: 7cb60c7301986244aa3e225b8bdf108d, type: 3}
+  - name: cerrada
+    clip: {fileID: 8300000, guid: 295ed10a743be5d449dd737bb67180d1, type: 3}
+  - name: cofre
+    clip: {fileID: 8300000, guid: a40ccb1d2b84c3c4990bbe2726345a67, type: 3}
+  - name: cristal
+    clip: {fileID: 8300000, guid: 9a2da8c572064a248bdc7e2912af8184, type: 3}
+  - name: desbloqueo
+    clip: {fileID: 8300000, guid: e9e024d1c00384344b4df6628a7803a8, type: 3}
+  - name: espada_1
+    clip: {fileID: 8300000, guid: fe907190b1325564aa3cadae07c9dbbe, type: 3}
+  - name: espada_2
+    clip: {fileID: 8300000, guid: 2bba8871c4b4fe54688a43375f1ab019, type: 3}
+  - name: espada_3
+    clip: {fileID: 8300000, guid: 4e56091dbd9feeb418e2bec8b0bc9ce2, type: 3}
+  - name: esquiva
+    clip: {fileID: 8300000, guid: 360987c23aa9ec847b8f3184a17c4bc6, type: 3}
+  - name: impacto_1
+    clip: {fileID: 8300000, guid: 1831f1cedd625464a9d286bcff31479b, type: 3}
+  - name: impacto_2
+    clip: {fileID: 8300000, guid: 8e50a1c09dae0ff45b2284f52bce9c0f, type: 3}
+  - name: impacto_metal
+    clip: {fileID: 8300000, guid: c57093fb821aede43ac09bcccbfe3f83, type: 3}
+  - name: mandoble
+    clip: {fileID: 8300000, guid: ed47958ba2e48074c88c7dfcf86a2603, type: 3}
+  - name: muerte_acechador
+    clip: {fileID: 8300000, guid: dd85d77c34a18814faebdb6cc48f8f8c, type: 3}
+  - name: muerte_custodio
+    clip: {fileID: 8300000, guid: f5f4c2175ba3d6046922ae76de007505, type: 3}
+  - name: muerte_sombra
+    clip: {fileID: 8300000, guid: 5fb928e7e99dae042a57c471189f5814, type: 3}
+  - name: onda_sello
+    clip: {fileID: 8300000, guid: a55bedaddbd7df14cbd48fe8217e2909, type: 3}
+  - name: pagina
+    clip: {fileID: 8300000, guid: bb67fe42984ac034f8e5b521271eb3d6, type: 3}
+  - name: piedra
+    clip: {fileID: 8300000, guid: a004818d030154440a85e8b348517284, type: 3}
+  - name: placa
+    clip: {fileID: 8300000, guid: 3d13854634e889248aa9ca929a8ab200, type: 3}
+  - name: pocion
+    clip: {fileID: 8300000, guid: b4b51986b19e494469a11733cdb552aa, type: 3}
+  - name: portal
+    clip: {fileID: 8300000, guid: 2bfb1a74a7378354c9d880800e50b2f3, type: 3}
+  - name: runa_1
+    clip: {fileID: 8300000, guid: ee35fa0f92f879e41b3cb3bdf377aa1f, type: 3}
+  - name: runa_2
+    clip: {fileID: 8300000, guid: 17ebde6e40b28d04bb523a8d8c26aec3, type: 3}
+  - name: runa_3
+    clip: {fileID: 8300000, guid: 2e75410e83b452045836d616fbc6f2e1, type: 3}
+  - name: runa_error
+    clip: {fileID: 8300000, guid: dfd35e0364e91af4f9a7e00fe2a0390f, type: 3}
+  - name: santuario
+    clip: {fileID: 8300000, guid: d3124ec0684007b4288b2c5f07853319, type: 3}
+  - name: ui_confirm
+    clip: {fileID: 8300000, guid: 378c7178fa639a64c812513a8b4d6bd6, type: 3}
+  music:
+  - name: boss
+    clip: {fileID: 8300000, guid: cdb95a82b86cb8c44b7d0be681cbafd1, type: 3}
+  - name: boss_enraged
+    clip: {fileID: 8300000, guid: 2be417ab7c4fee540b1d889eb1945ca6, type: 3}
+  - name: cripta
+    clip: {fileID: 8300000, guid: 8773427f23079f34b8376c2f10489923, type: 3}
+  - name: entrada
+    clip: {fileID: 8300000, guid: 28d43929f26624943ac62bb9ab4acd2c, type: 3}
+  - name: menu
+    clip: {fileID: 8300000, guid: 0f6e01a2807366d4b85096815e90c6dc, type: 3}
+  - name: santuario
+    clip: {fileID: 8300000, guid: 4e4c55468c7571d44920db323cf68061, type: 3}
+  floorDirt: {fileID: 11400000, guid: 182ebfcecc3105a4bb80a67f4c29c05c, type: 2}
+  floorMetal: {fileID: 11400000, guid: 1d8a7e3fa9d76e2428cd01c9c6ce8743, type: 2}
+  floorRed: {fileID: 11400000, guid: 1a62e67d8bb6b1a4d92c39a28e13578a, type: 2}
+  wall: {fileID: 11400000, guid: 13be62fe79a042f4d9c7afeb9c77f597, type: 2}
+  spriteMaterial: {fileID: 2100000, guid: a97c105638bdf8b4a8650670310a4cd3, type: 2}
+  particleMaterial: {fileID: 2100000, guid: 3de7cfa62e9ac2449ad56d94c9967039, type: 2}
+  font: {fileID: 12800000, guid: 91ba508a1a89f8542a9ed54915f9b8fa, type: 3}
+  impactFrames:
+  - {fileID: -3956799223735679991, guid: cedaf9704aa4e8c498cff6e0c91d9d04, type: 3}
+  - {fileID: -6216316360711258625, guid: cedaf9704aa4e8c498cff6e0c91d9d04, type: 3}
+  - {fileID: 6100263372475048017, guid: cedaf9704aa4e8c498cff6e0c91d9d04, type: 3}
+  - {fileID: -6048632452908003264, guid: cedaf9704aa4e8c498cff6e0c91d9d04, type: 3}
+  - {fileID: -8068360723428492803, guid: cedaf9704aa4e8c498cff6e0c91d9d04, type: 3}

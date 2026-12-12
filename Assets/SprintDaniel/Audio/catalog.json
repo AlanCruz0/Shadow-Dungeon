@@ -1,0 +1,362 @@
+[
+  {
+    "name": "menu",
+    "group": "Music",
+    "seconds": 45.714,
+    "peak": 0.82,
+    "rms": 0.2196,
+    "clipped": 0,
+    "bytes": 8064044
+  },
+  {
+    "name": "entrada",
+    "group": "Music",
+    "seconds": 39.184,
+    "peak": 0.82,
+    "rms": 0.203,
+    "clipped": 0,
+    "bytes": 6912044
+  },
+  {
+    "name": "cripta",
+    "group": "Music",
+    "seconds": 49.231,
+    "peak": 0.82,
+    "rms": 0.2429,
+    "clipped": 0,
+    "bytes": 8684352
+  },
+  {
+    "name": "santuario",
+    "group": "Music",
+    "seconds": 43.636,
+    "peak": 0.82,
+    "rms": 0.2211,
+    "clipped": 0,
+    "bytes": 7697500
+  },
+  {
+    "name": "boss",
+    "group": "Music",
+    "seconds": 30.476,
+    "peak": 0.82,
+    "rms": 0.2415,
+    "clipped": 0,
+    "bytes": 5376044
+  },
+  {
+    "name": "boss_enraged",
+    "group": "Music",
+    "seconds": 30.476,
+    "peak": 0.82,
+    "rms": 0.2415,
+    "clipped": 0,
+    "bytes": 5376044
+  },
+  {
+    "name": "espada_1",
+    "group": "SFX",
+    "seconds": 0.19,
+    "peak": 0.78,
+    "rms": 0.1696,
+    "clipped": 0,
+    "bytes": 16802
+  },
+  {
+    "name": "espada_2",
+    "group": "SFX",
+    "seconds": 0.19,
+    "peak": 0.78,
+    "rms": 0.1637,
+    "clipped": 0,
+    "bytes": 16802
+  },
+  {
+    "name": "espada_3",
+    "group": "SFX",
+    "seconds": 0.19,
+    "peak": 0.78,
+    "rms": 0.1657,
+    "clipped": 0,
+    "bytes": 16802
+  },
+  {
+    "name": "impacto_1",
+    "group": "SFX",
+    "seconds": 0.16,
+    "peak": 0.78,
+    "rms": 0.2474,
+    "clipped": 0,
+    "bytes": 14156
+  },
+  {
+    "name": "impacto_2",
+    "group": "SFX",
+    "seconds": 0.16,
+    "peak": 0.78,
+    "rms": 0.2511,
+    "clipped": 0,
+    "bytes": 14156
+  },
+  {
+    "name": "impacto_metal",
+    "group": "SFX",
+    "seconds": 0.25,
+    "peak": 0.78,
+    "rms": 0.2126,
+    "clipped": 0,
+    "bytes": 22094
+  },
+  {
+    "name": "dano",
+    "group": "SFX",
+    "seconds": 0.3,
+    "peak": 0.78,
+    "rms": 0.2479,
+    "clipped": 0,
+    "bytes": 26504
+  },
+  {
+    "name": "muerte_sombra",
+    "group": "SFX",
+    "seconds": 0.9,
+    "peak": 0.78,
+    "rms": 0.24,
+    "clipped": 0,
+    "bytes": 79424
+  },
+  {
+    "name": "muerte_acechador",
+    "group": "SFX",
+    "seconds": 0.9,
+    "peak": 0.78,
+    "rms": 0.2348,
+    "clipped": 0,
+    "bytes": 79424
+  },
+  {
+    "name": "muerte_custodio",
+    "group": "SFX",
+    "seconds": 2.8,
+    "peak": 0.78,
+    "rms": 0.2522,
+    "clipped": 0,
+    "bytes": 247004
+  },
+  {
+    "name": "desbloqueo",
+    "group": "SFX",
+    "seconds": 1.1,
+    "peak": 0.78,
+    "rms": 0.2211,
+    "clipped": 0,
+    "bytes": 97064
+  },
+  {
+    "name": "pocion",
+    "group": "SFX",
+    "seconds": 1.0,
+    "peak": 0.78,
+    "rms": 0.2481,
+    "clipped": 0,
+    "bytes": 88244
+  },
+  {
+    "name": "cristal",
+    "group": "SFX",
+    "seconds": 1.25,
+    "peak": 0.78,
+    "rms": 0.2155,
+    "clipped": 0,
+    "bytes": 110294
+  },
+  {
+    "name": "llave",
+    "group": "SFX",
+    "seconds": 0.75,
+    "peak": 0.78,
+    "rms": 0.2568,
+    "clipped": 0,
+    "bytes": 66194
+  },
+  {
+    "name": "cofre",
+    "group": "SFX",
+    "seconds": 0.75,
+    "peak": 0.78,
+    "rms": 0.2596,
+    "clipped": 0,
+    "bytes": 66194
+  },
+  {
+    "name": "piedra",
+    "group": "SFX",
+    "seconds": 0.3,
+    "peak": 0.78,
+    "rms": 0.1845,
+    "clipped": 0,
+    "bytes": 26504
+  },
+  {
+    "name": "placa",
+    "group": "SFX",
+    "seconds": 0.3,
+    "peak": 0.78,
+    "rms": 0.1859,
+    "clipped": 0,
+    "bytes": 26504
+  },
+  {
+    "name": "runa_1",
+    "group": "SFX",
+    "seconds": 0.65,
+    "peak": 0.78,
+    "rms": 0.267,
+    "clipped": 0,
+    "bytes": 57374
+  },
+  {
+    "name": "runa_2",
+    "group": "SFX",
+    "seconds": 0.65,
+    "peak": 0.78,
+    "rms": 0.2656,
+    "clipped": 0,
+    "bytes": 57374
+  },
+  {
+    "name": "runa_3",
+    "group": "SFX",
+    "seconds": 0.65,
+    "peak": 0.78,
+    "rms": 0.2701,
+    "clipped": 0,
+    "bytes": 57374
+  },
+  {
+    "name": "runa_error",
+    "group": "SFX",
+    "seconds": 0.35,
+    "peak": 0.78,
+    "rms": 0.3389,
+    "clipped": 0,
+    "bytes": 30914
+  },
+  {
+    "name": "acertijo",
+    "group": "SFX",
+    "seconds": 1.25,
+    "peak": 0.78,
+    "rms": 0.2155,
+    "clipped": 0,
+    "bytes": 110294
+  },
+  {
+    "name": "portal",
+    "group": "SFX",
+    "seconds": 1.4,
+    "peak": 0.78,
+    "rms": 0.255,
+    "clipped": 0,
+    "bytes": 123524
+  },
+  {
+    "name": "esquiva",
+    "group": "SFX",
+    "seconds": 0.2,
+    "peak": 0.78,
+    "rms": 0.1873,
+    "clipped": 0,
+    "bytes": 17684
+  },
+  {
+    "name": "aviso_acechador",
+    "group": "SFX",
+    "seconds": 0.6,
+    "peak": 0.78,
+    "rms": 0.3307,
+    "clipped": 0,
+    "bytes": 52964
+  },
+  {
+    "name": "aviso_custodio",
+    "group": "SFX",
+    "seconds": 0.6,
+    "peak": 0.78,
+    "rms": 0.3307,
+    "clipped": 0,
+    "bytes": 52964
+  },
+  {
+    "name": "mandoble",
+    "group": "SFX",
+    "seconds": 0.65,
+    "peak": 0.78,
+    "rms": 0.1324,
+    "clipped": 0,
+    "bytes": 57374
+  },
+  {
+    "name": "onda_sello",
+    "group": "SFX",
+    "seconds": 0.8,
+    "peak": 0.78,
+    "rms": 0.291,
+    "clipped": 0,
+    "bytes": 70604
+  },
+  {
+    "name": "victoria",
+    "group": "SFX",
+    "seconds": 2.8,
+    "peak": 0.78,
+    "rms": 0.2039,
+    "clipped": 0,
+    "bytes": 247004
+  },
+  {
+    "name": "derrota",
+    "group": "SFX",
+    "seconds": 1.9,
+    "peak": 0.78,
+    "rms": 0.2242,
+    "clipped": 0,
+    "bytes": 167624
+  },
+  {
+    "name": "ui_confirm",
+    "group": "SFX",
+    "seconds": 0.1,
+    "peak": 0.78,
+    "rms": 0.2825,
+    "clipped": 0,
+    "bytes": 8864
+  },
+  {
+    "name": "cerrada",
+    "group": "SFX",
+    "seconds": 0.3,
+    "peak": 0.78,
+    "rms": 0.1827,
+    "clipped": 0,
+    "bytes": 26504
+  },
+  {
+    "name": "pagina",
+    "group": "SFX",
+    "seconds": 0.25,
+    "peak": 0.78,
+    "rms": 0.182,
+    "clipped": 0,
+    "bytes": 22094
+  },
+  {
+    "name": "santuario",
+    "group": "SFX",
+    "seconds": 1.8,
+    "peak": 0.78,
+    "rms": 0.1738,
+    "clipped": 0,
+    "bytes": 158804
+  }
+]
